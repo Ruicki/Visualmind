@@ -8,6 +8,9 @@
  * No se incluye en el build normal de la tienda.
  */
 import { AxiosError } from 'axios';
+import {
+    CATALOG_CAMPAIGN, CATALOG_CATEGORIES, CATALOG_COLLECTIONS, CATALOG_DESCRIPTION, CATALOG_PRODUCTS, CATALOG_SIZES
+} from './catalogData.js';
 
 const STORAGE_KEY = 'visualmind-demo-db-v1';
 // Modo catálogo: se renueva al cambiar el catálogo integrado (v2 = fotos reales de /Post)
@@ -22,7 +25,7 @@ const TRANSITIONS = {
     delivered: [],
     cancelled: [],
 };
-const PAYMENT_METHODS = ['yappy', 'transfer', 'cash_on_delivery'];
+const PAYMENT_METHODS = ['whatsapp', 'yappy', 'transfer', 'cash_on_delivery'];
 const PAID = ['paid', 'shipped', 'delivered'];
 const MAX_PENDING = 3;
 const MAX_UNITS = 20;
@@ -39,62 +42,27 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /* Datos iniciales                                                     */
 /* ------------------------------------------------------------------ */
 
-// Fotos reales de public/Post (se sirven desde el propio sitio con assetUrl)
-const JJK = '/Post/Jujutsu kaisen/', OP = '/Post/One pice/', FP = '/Post/Fiestas Patrias 2024/';
-
 function seed({ catalog = false } = {}) {
-    const cat = (name, slug) => ({ id: uid(), name, slug, icon: null, description: '', created_at: now() });
-    const categories = [cat('Anime', 'anime'), cat('Cartoons', 'cartoons'), cat('Deportes', 'deportes'), cat('Panamá', 'panama')];
-    const col = (name, slug, description, image_url) => ({ id: uid(), name, slug, description, description_long: '', image_url, is_active: true, created_at: now() });
-    const collections = [
-        col('Jujutsu Kaisen', 'jujutsu-kaisen', 'Gojo y Sukuna en cuatro colores', JJK + 'Black-satoru-gojo.webp'),
-        col('One Piece', 'one-piece', 'Luffy y Zoro', OP + 'Black-onepiece-luffy.webp'),
-        col('Fiestas Patrias', 'fiestas-patrias', 'Pollera, guna, emberá', FP + 'pollera.webp'),
-    ];
+    const categories = CATALOG_CATEGORIES.map(([name, slug]) => ({ id: uid(), name, slug, icon: null, description: '', created_at: now() }));
+    const collections = CATALOG_COLLECTIONS.map(c => ({ id: uid(), ...c, description_long: '', is_active: true, created_at: now() }));
     const colId = (slug) => collections.find(c => c.slug === slug).id;
+    const { start_offset_days, end_offset_days, ...campaignData } = CATALOG_CAMPAIGN;
     const campaign = {
-        id: uid(), name: 'Halloween 2026', slug: 'halloween-2026', description: 'Colección de terror: Uzumaki, alien y más',
-        banner_url: '/Post/halloween/uzumaki.webp', accent_color: '#ff6a00', template_type: 'grid',
-        start_date: daysAgo(3), end_date: new Date(Date.now() + 30 * 864e5).toISOString(), is_active: true,
-        countdown_enabled: true, type: 'season', button_text: 'Ver colección', button_link: '/shop',
+        id: uid(), ...campaignData,
+        start_date: new Date(Date.now() + start_offset_days * 864e5).toISOString(),
+        end_date: new Date(Date.now() + end_offset_days * 864e5).toISOString(), is_active: true,
         secondary_images: [], created_at: daysAgo(3), updated_at: daysAgo(3)
     };
-    const P = (title, category, price, image, hover, extra = {}) => ({
-        id: uid(), title, description: 'Algodón 100% peinado, estampado DTF de alta duración. Diseño original Visualmind.',
-        price, category, sub_category: '', parent_category: '', image_url: image, hover_image_url: hover, sku: null,
+    // Productos del catálogo compartido (catalogData.js) con los campos que espera la tienda
+    const products = CATALOG_PRODUCTS.map(({ collection, campaign: inCampaign, ...p }) => ({
+        id: uid(), description: CATALOG_DESCRIPTION, sub_category: '', parent_category: '', sku: null,
         stock: 0, is_new: false, discount: 0, featured: false, new_arrival: false, launch_date: null, tags: '',
-        lifecycle_state: 'Published', priority: 0, campaign_id: null, collection_id: null, layout_preference: 'standard',
-        admin_notes: '', show_on_home: false, created_at: daysAgo(10), updated_at: daysAgo(10), ...extra
-    });
-    const products = [
-        P('Camiseta Satoru Gojo Negra', 'Anime', 24.99, JJK + 'Black-satoru-gojo.webp', JJK + 'Blanco-satoru-gojo.webp', { featured: true, is_new: true, new_arrival: true, show_on_home: true, collection_id: colId('jujutsu-kaisen') }),
-        P('Camiseta Sukuna Beige', 'Anime', 24.99, JJK + 'Beige-sukuna.webp', JJK + 'Black-sukuna.webp', { featured: true, new_arrival: true, collection_id: colId('jujutsu-kaisen') }),
-        P('Camiseta Luffy Negra', 'Anime', 22.99, OP + 'Black-onepiece-luffy.webp', OP + 'Blanco-onepiece-luffy.webp', { featured: true, collection_id: colId('one-piece') }),
-        P('Camiseta Zoro Gris', 'Anime', 22.99, OP + 'Gris-onepiece-zoro.webp', OP + 'Black-onepiece-zoro.webp', { collection_id: colId('one-piece') }),
-        P('Camiseta Snoopy Pink', 'Cartoons', 19.99, '/Post/snoopy/pink-snoopy.webp', '/Post/snoopy/Blanco-snoopy.webp', { new_arrival: true, is_new: true }),
-        P('Camiseta Garfield Beige', 'Cartoons', 19.99, '/Post/GARFIELD/Beige-garfield.webp', '/Post/GARFIELD/Black-garfield.webp'),
-        P('Camiseta Tom & Jerry Gris', 'Cartoons', 19.99, '/Post/Tomy jerry/Gris-tom&jerry.webp', '/Post/Tomy jerry/Blanco-tom&jerry.webp'),
-        P('Camiseta Messi Negra', 'Deportes', 26.99, '/Post/futbol/Black-messi.webp', '/Post/futbol/Blanco-messi.webp', { featured: true, new_arrival: true }),
-        P('Camiseta Hollow Knight Negra', 'Anime', 23.99, '/Post/HOllownaig/Blackhollow.webp', '/Post/HOllownaig/Blancohollow.webp', { new_arrival: true }),
-        P('Camiseta Pollera', 'Panamá', 21.99, FP + 'pollera.webp', FP + 'guna.webp', { featured: true, collection_id: colId('fiestas-patrias') }),
-        P('Camiseta Guna', 'Panamá', 21.99, FP + 'guna.webp', FP + 'embera.webp', { collection_id: colId('fiestas-patrias') }),
-        P('Camiseta Uzumaki', 'Anime', 25.99, '/Post/halloween/uzumaki.webp', '/Post/halloween/alien.webp', { campaign_id: campaign.id, new_arrival: true }),
-        P('Camiseta Ban Negra', 'Anime', 23.99, '/Post/7 PECADOS/ban-negro.webp', '/Post/7 PECADOS/ban-beige.webp', { new_arrival: true }),
-        P('Camiseta Escanor Beige', 'Anime', 23.99, '/Post/7 PECADOS/escanor-beige.webp', '/Post/7 PECADOS/escanor-negro.webp'),
-        P('Camiseta Meliodas Negra', 'Anime', 23.99, '/Post/7 PECADOS/meliodas-negro.webp', '/Post/7 PECADOS/meliodas-blanco.webp'),
-        P('Camiseta Momo Dandadan', 'Anime', 24.99, '/Post/Dandadan/dandan-momo.webp', '/Post/Dandadan/dandan-turbo-abuela.webp', { new_arrival: true, is_new: true }),
-        P('Camiseta Turbo Abuela', 'Anime', 24.99, '/Post/Dandadan/dandan-turbo-abuela.webp', '/Post/Dandadan/dandan-momo.webp'),
-        P('Camiseta Silksong', 'Anime', 23.99, '/Post/HOllownaig/silksong2.webp', '/Post/HOllownaig/silkson3.webp'),
-        P('Camiseta Satoru Gojo Gris', 'Anime', 24.99, JJK + 'Gris-satoru-gojo.webp', JJK + 'Beige-satoru-gojo.webp', { collection_id: colId('jujutsu-kaisen') }),
-        P('Camiseta Luffy Beige', 'Anime', 22.99, OP + 'Beige-onepiece-luffy.webp', OP + 'Gris-onepiece-luffy.webp', { collection_id: colId('one-piece') }),
-        P('Camiseta Snoopy Negra', 'Cartoons', 19.99, '/Post/snoopy/Black-snoopy.webp', '/Post/snoopy/Gris-snoopy.webp'),
-        P('Camiseta Fatal Fatal', 'Anime', 25.99, '/Post/halloween/fatalfatal.webp', '/Post/halloween/alien.webp', { campaign_id: campaign.id }),
-        P('Camiseta Ngäbe', 'Panamá', 21.99, FP + 'ngobe.webp', FP + 'nasso.webp', { collection_id: colId('fiestas-patrias') }),
-        P('Camiseta Smile Every Day', 'Cartoons', 18.99, '/Post/Smile-every day/Smile-Black.webp', '/Post/Smile-every day/Smile-pink.webp', { lifecycle_state: 'Draft', admin_notes: 'Borrador: no debe verse en la tienda' }),
-    ];
+        lifecycle_state: 'Published', priority: 0, layout_preference: 'standard', admin_notes: '', show_on_home: false,
+        created_at: daysAgo(10), updated_at: daysAgo(10), ...p,
+        campaign_id: inCampaign ? campaign.id : null, collection_id: collection ? colId(collection) : null,
+    }));
     const variants = [];
-    const sizes = [['S', 4], ['M', 8], ['L', 6], ['XL', 3]];
-    products.forEach((p, i) => sizes.forEach(([size, stock]) => variants.push({
+    products.forEach((p, i) => CATALOG_SIZES.forEach(([size, stock]) => variants.push({
         id: uid(), product_id: p.id, size, color: null, stock: i === 7 && size === 'S' ? 1 : stock, sku: null
     })));
     products.forEach(p => { p.stock = variants.filter(v => v.product_id === p.id).reduce((n, v) => n + v.stock, 0); });

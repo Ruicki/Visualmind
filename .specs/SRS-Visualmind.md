@@ -3,7 +3,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 2.0 |
+| Versión | 2.1 |
 | Fecha | 2026-12-10 |
 | Estado | Para validación del dueño del producto |
 | Estándar de referencia | IEEE 830 / ISO/IEC/IEEE 29148 |
@@ -21,7 +21,7 @@ Definir qué hace Visualmind, con qué calidad y bajo qué restricciones. Es la 
 
 ### 1.2 Alcance
 Tienda en línea (Panamá, USD) con:
-- **Tienda pública**: catálogo, colecciones, campañas y temporadas, carrito, favoritos, compra con o sin cuenta y pago manual (Yappy, transferencia, contra entrega).
+- **Tienda pública**: catálogo, colecciones, campañas y temporadas, carrito, favoritos y compra con o sin cuenta. **Por ahora la venta se coordina por WhatsApp**; Yappy, transferencia y contra entrega ya existen y se activan por configuración; tarjetas quedan para después.
 - **Panel de administración**: catálogo, variantes por talla, campañas, destacados, pedidos con historial, reportes CSV, restablecer contraseñas.
 - **Modo catálogo**: si el backend no responde, la tienda publicada muestra un catálogo integrado y los pedidos se confirman por WhatsApp.
 
@@ -71,7 +71,8 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | R-04 | Vercel Hobby: solo uso **no comercial**. |
 | R-05 | Stack: React 19 + Vite 7, Express 5 + `pg`, PostgreSQL, JavaScript sin TypeScript. |
 | R-06 | Credenciales solo en variables de entorno de cada plataforma; el repositorio es **público**. |
-| R-07 | Pago manual: no hay pasarela automática; el admin confirma cada pago. |
+| R-07 | Pago manual: no hay pasarela automática; el admin confirma cada pago. Etapa actual: solo "Coordinar por WhatsApp". |
+| R-08 | Etapa actual: el backend puede correr en una **PC del negocio** expuesta con un túnel (Cloudflare), usando Neon como BD. Pasar a la nube solo cambia `VITE_API_URL` (ver `SERVIDOR-PC.md`). |
 
 ### 2.4 Supuestos y dependencias
 - Mercado Panamá, moneda USD, sin ITBMS en los productos (total = subtotal + envío).
@@ -110,7 +111,9 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RF-21 | Compra **con o sin cuenta** (invitado con email y teléfono) | Alta | ✅ | Pedido de invitado sale con etiqueta *Invitado* en el admin |
 | RF-22 | El servidor calcula precios, envío y total; el frontend muestra la misma fórmula | Alta | ✅ | Un total manipulado en el navegador se ignora |
 | RF-23 | Validar y descontar stock por talla al pedir; devolverlo al cancelar o vencer | Alta | ✅ | Sin stock → error claro |
-| RF-24 | Pago manual: Yappy, transferencia o contra entrega, con datos de cobro y botón de comprobante por WhatsApp | Alta | 🟡 | Funciona; **faltan los datos de cobro en Vercel** (`VITE_YAPPY_NUMBER`, `VITE_BANK_*`) |
+| RF-24 | Venta coordinada por WhatsApp: el pedido se registra (reserva stock, aparece en el admin) y el cliente envía el detalle por WhatsApp para acordar pago y entrega | Alta | ✅ | Método `whatsapp` preseleccionado cuando es el único; mensaje con artículos, tallas, total y datos de envío; vence a las 48 h sin confirmar |
+| RF-24b | Métodos de pago del checkout configurables sin tocar código (`VITE_PAYMENT_METHODS`: `whatsapp`, `yappy`, `transfer`, `cash_on_delivery`) | Media | ✅ | Por defecto solo `whatsapp`; el admin sigue mostrando pedidos de cualquier método |
+| RF-24c | Pago con tarjeta y Yappy integrados (pasarela con confirmación automática) | Media | ⬜ | Fase posterior: el pedido pasa a *Pagado* solo con el pago confirmado por la pasarela |
 | RF-25 | Vencimiento de pedidos sin pagar (48 h) y máximo 3 pendientes por cliente | Media | ✅ | Configurable con `PENDING_ORDER_HOURS` / `MAX_PENDING_ORDERS` |
 | RF-26 | Envío configurable (costo y umbral de envío gratis) sin tocar código | Media | ✅ | `SHIPPING_COST`, `FREE_SHIPPING_THRESHOLD` |
 
@@ -131,7 +134,7 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RF-44 | Dashboard: ventas cobradas, pendiente de cobro, pedidos, clientes | Media | ✅ | Ventas = paid/shipped/delivered |
 | RF-45 | Reporte de ventas CSV por rango de fechas | Media | ✅ | Subtotal, envío y total por pedido |
 | RF-46 | Admin inicial desde `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Alta | ✅ | Sin contraseñas en el código |
-| RF-47 | **Cargar el catálogo inicial** en una BD vacía con un comando (`npm run db:seed`) | Alta | ⬜ | Crea categorías, colecciones y productos con fotos de `public/Post`, stock 0, sin duplicar |
+| RF-47 | **Cargar el catálogo inicial** en una BD vacía con un comando (`npm run db:seed`) | Alta | ✅ | Crea categorías, colecciones, la temporada de ejemplo, productos con tallas y destacados desde `catalogData.js` (el mismo del modo catálogo); stock 0 o `--stock N`; correrlo dos veces no duplica |
 | RF-48 | Costo unitario y margen por producto en el dashboard | Baja | ⬜ | Margen bruto mensual = ventas − costo de lo vendido |
 
 ### 3.6 Modo catálogo y experiencia
@@ -152,7 +155,8 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RNF-02 | Rendimiento | Con backend despierto, catálogo en < 2 s; fotos WebP ≤ 1600 px | ✅ |
 | RNF-03 | Disponibilidad | El cold start no debe dejar la tienda en modo catálogo: monitor externo de `/api/health` cada 10 min **y** frontend tolerante (RF-51); timeout de axios ≥ 60 s (hoy 10 s) | ⬜ |
 | RNF-04 | Durabilidad | Productos, pedidos, usuarios e imágenes viven en Neon, no en el disco del servidor | ✅ |
-| RNF-05 | Coherencia | El modo catálogo muestra los mismos productos y precios que la tienda real | ⬜ |
+| RNF-05 | Coherencia | El modo catálogo muestra los mismos productos y precios que la tienda real | 🟡 mismo origen de datos (`catalogData.js`); los cambios hechos en el admin aún no llegan al modo catálogo |
+| RNF-14 | Portabilidad | El backend corre igual en una PC (túnel) o en Render; mover el backend no exige migrar datos (BD en Neon) | ✅ |
 | RNF-06 | Seguridad — credenciales | bcrypt; `JWT_SECRET` ≥ 32 caracteres obligatorio; `token_version` invalida sesiones; contraseña de admin nueva en cada despliegue nuevo | ✅ código / ⬜ rotación |
 | RNF-07 | Seguridad — red | CORS por `ALLOWED_ORIGINS`, `helmet`, cabeceras en `vercel.json`, HTTPS, SSL a Neon | ✅ |
 | RNF-08 | Seguridad — abuso | Rate limit: login 10 fallos/15 min, registro 5/h, boletín 5/h, invitados 5 pedidos/h | ✅ |
@@ -189,8 +193,9 @@ Fuera de `/api`: `GET /uploads/*` (disco → BD) y `GET /share/p/:id`.
 | Servicio | Variables |
 |---|---|
 | Neon | `DATABASE_URL` (cadena *pooled*, SSL) |
+| PC + túnel Cloudflare (etapa actual) | `backend/.env` con las mismas variables que Render; `SERVIDOR-PC.bat` |
 | Render | `render.yaml`; `JWT_SECRET`, `ALLOWED_ORIGINS`, `FRONTEND_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `NODE_ENV`; opcionales de precios y pedidos |
-| Vercel | `VITE_API_URL` (obligatoria), `VITE_WHATSAPP_NUMBER`, `VITE_YAPPY_NUMBER`, `VITE_BANK_*`, redes, `VITE_SITE_URL`, `VITE_META_PIXEL_ID` |
+| Vercel | `VITE_API_URL` (obligatoria), `VITE_PAYMENT_METHODS`, `VITE_WHATSAPP_NUMBER`, `VITE_YAPPY_NUMBER`, `VITE_BANK_*`, redes, `VITE_SITE_URL`, `VITE_META_PIXEL_ID` |
 
 ---
 
@@ -233,6 +238,8 @@ categories · newsletter_subscribers · uploaded_files (ruta → bytes) · coupo
 | RS-06 | Vercel Hobby prohíbe uso comercial | Medio | Dominio propio + hosting comercial gratis (Render Static/Cloudflare Pages) |
 | RS-07 | Límite de 0.5 GB de Neon (imágenes en BD) | Medio | WebP comprimido; migrar a R2/Cloudinary al crecer |
 | RS-08 | Sin respaldo de la BD | Medio | RNF-12 |
+| RS-09 | Backend en PC: si se apaga o suspende, la tienda vuelve al modo catálogo (sin admin) | Medio | PC sin suspensión; pasar a la nube al empezar a vender en serio |
+| RS-10 | La URL del túnel rápido (`trycloudflare.com`) cambia al reiniciarlo y no tiene garantía | Medio | Actualizar `VITE_API_URL` + Redeploy; con dominio propio, túnel con nombre (URL fija) |
 
 ---
 
@@ -242,3 +249,4 @@ categories · newsletter_subscribers · uploaded_files (ruta → bytes) · coupo
 |---|---|---|
 | 1.0 | 2026-09-23 | Primera versión (rama sin fusionar; superada por v2.0) |
 | 2.0 | 2026-12-10 | Actualizado al estado de `main` (PR #1–#3: pago manual, invitado, stock en servidor, reportes, modo catálogo). Nuevos RF-05, RF-47, RF-51, RF-52, RNF-03, RNF-05, RNF-12 a partir del diagnóstico de la web en vivo |
+| 2.1 | 2026-12-10 | Pedido del dueño: backend en una PC mientras tanto (R-08, RNF-14, RS-09, RS-10) y venta solo por WhatsApp (RF-24, RF-24b); tarjetas/Yappy integrados pasan a RF-24c. RF-47 implementado |

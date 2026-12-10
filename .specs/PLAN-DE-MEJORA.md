@@ -27,7 +27,11 @@ Comprobado el 2026-12-10 en Vercel y en el código de `main`:
 
 ## 2. Fase 0 — Revivir el backend (gratis)
 
-Orden: **Neon → Render → Vercel → Probar.** Nada de lo de las fases siguientes se verá hasta terminar esta.
+**Decisión (2026-12-10): por ahora el backend corre en una PC** con un túnel de Cloudflare y la BD en Neon.
+Pasos: `SERVIDOR-PC.md` (Neon → `.env` → `npm run db:seed` → `SERVIDOR-PC.bat` → `VITE_API_URL` en Vercel).
+Cuando se quiera pasar a la nube, se siguen los pasos de abajo (Render) y solo cambia `VITE_API_URL`: los datos ya están en Neon.
+
+Orden para la nube: **Neon → Render → Vercel → Probar.** Nada de lo de las fases siguientes se verá hasta terminar esta.
 
 ### Paso 1 — Neon (base de datos)
 1. neon.com → entrar con GitHub (cuenta Ruicki).
@@ -76,7 +80,8 @@ Orden: **Neon → Render → Vercel → Probar.** Nada de lo de las fases siguie
 
 | Tarea | Por qué | Esfuerzo | Req. |
 |---|---|---|---|
-| **1.1 Script para cargar el catálogo real** (`npm run db:seed`): crea en Neon las categorías, colecciones y productos con las fotos de `public/Post`, con stock en 0 para que el admin ponga el real. Opción de excluir los diseños con marcas. | Resuelve D-5 sin cargar 24 productos a mano. | Bajo | RF-41 |
+| ~~**1.1 Script para cargar el catálogo real**~~ ✅ `npm run db:seed` (stock 0 o `--stock N`, sin duplicar, con la temporada de ejemplo y destacados). Pendiente: opción para excluir diseños con marcas (Fase 2). | Resuelve D-5 sin cargar 24 productos a mano. | Bajo | RF-47 |
+| ~~**1.5 Venta solo por WhatsApp**~~ ✅ método "Coordinar por WhatsApp" (por defecto) y métodos configurables con `VITE_PAYMENT_METHODS`. | Pedido del dueño: vender por WhatsApp hasta integrar pagos. | Bajo | RF-24, RF-24b |
 | **1.2 Arranque tolerante al cold start**: mostrar el modo catálogo de inmediato, pero seguir intentando `/health` en segundo plano; cuando el backend despierte, pasar a la tienda real (o mostrar "Tienda actualizada — recargar") antes de que el cliente llegue al checkout. Subir el timeout de axios a 60 s. | Resuelve D-6 aunque falle el monitor. | Medio | RNF-03 |
 | **1.3 Aviso visible del modo catálogo** en la barra superior (solo texto discreto) y en el login del admin ("el servidor está despertando, intenta en 1 min"). | Hoy no se distingue a simple vista si la tienda es real o de ejemplo. | Bajo | RNF-03 |
 | **1.4 Stock real en el modo catálogo**: que el catálogo integrado se genere desde la BD (exportar un JSON en cada build o desde el admin) en vez de datos inventados. | Que el modo catálogo y la tienda real muestren lo mismo. | Medio | RNF-04 |
@@ -93,7 +98,7 @@ Tareas: inventario de diseños propios vs. de terceros, campo/etiqueta "diseño 
 
 ## 5. Fase 3 — Listo para vender
 
-1. Datos de cobro completos en Vercel (Paso 3.2) y una compra real de punta a punta con Yappy.
+1. Hoy: venta coordinada por WhatsApp. Después: integrar cobro con tarjeta y Yappy con confirmación automática (RF-24c) y activar más métodos con `VITE_PAYMENT_METHODS`.
 2. Dominio propio (p. ej. `visualmind.com.pa` o `.shop`): mejora la confianza y sirve para salir de Vercel Hobby si hace falta (D-8). Al cambiarlo, actualiza `ALLOWED_ORIGINS`, `FRONTEND_URL` y `VITE_SITE_URL`.
 3. Frontend con uso comercial permitido: Render Static Site o Cloudflare Pages (gratis), o Vercel Pro.
 4. Meta: píxel (`VITE_META_PIXEL_ID`) + catálogo por feed (solo diseños aprobados en Fase 2).

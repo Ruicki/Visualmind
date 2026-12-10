@@ -37,7 +37,8 @@ const CheckoutForm = () => {
     zip: '',
     notes: ''
   });
-  const [paymentMethod, setPaymentMethod] = useState('');
+  // Con un solo método disponible (p. ej. solo WhatsApp) queda elegido de entrada
+  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS.length === 1 ? PAYMENT_METHODS[0].id : '');
 
   /**
    * Maneja los cambios en los campos de entrada del formulario de envío.
@@ -186,7 +187,9 @@ const CheckoutForm = () => {
           })}
         </div>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '1rem' }}>
-          Al confirmar verás los datos para pagar. Tu pedido se prepara en cuanto confirmemos el pago.
+          {paymentMethod === 'whatsapp'
+            ? 'Al confirmar, tu pedido queda registrado y te llevamos a WhatsApp para coordinar el pago y la entrega.'
+            : 'Al confirmar verás los datos para pagar. Tu pedido se prepara en cuanto confirmemos el pago.'}
         </p>
         {error && <div role="alert" style={{ color: '#ff4d4d', marginTop: '1rem', fontSize: '0.85rem' }}>{error}</div>}
       </div>

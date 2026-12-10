@@ -11,6 +11,8 @@
 ### Desarrollo local
 ```
 DEV.bat                  # Inicia backend (:5000) y frontend (:5173) en ventanas separadas
+SERVIDOR-PC.bat          # Backend en producción en esta PC + túnel Cloudflare (ver SERVIDOR-PC.md)
+cd backend && npm run db:seed -- --stock 5   # Carga el catálogo inicial (catalogData.js) en la BD; idempotente
 cd backend && npm run dev    # Backend con nodemon
 cd frontend && npm run dev   # Frontend con Vite (host: true)
 ```
@@ -52,6 +54,7 @@ visualmind/
 │   ├── src/context/          # 5 contextos (Auth, Cart, Wishlist, Theme, Language)
 │   └── src/api/axiosConfig.js  # Axios instance con JWT interceptor
 ├── render.yaml               # Blueprint de Render (backend gratis)
+├── SERVIDOR-PC.md / .bat     # Backend en una PC con túnel (etapa actual) y lanzador
 ├── DEPLOY.md                 # Guía de deploy (Render + Neon gratis, o Railway) + Vercel
 ├── DEV.bat                   # Lanzador local (Windows)
 ├── CLAUDE.md                 # Regla: SRS antes de programar funcionalidades grandes
@@ -61,6 +64,8 @@ visualmind/
 ## Convenciones importantes
 
 - **Admin**: en local (sin `DATABASE_URL`) se crea `visualmind@admin.com` con una contraseña aleatoria mostrada en consola si no hay ningún admin (o la de `ADMIN_PASSWORD` si está en `.env`). No escribir contraseñas en el código. En despliegues el admin se define con `ADMIN_PASSWORD` (+ `ADMIN_EMAIL` opcional); nunca se resetea la contraseña en cada arranque. El registro público siempre crea `customer`.
+- **Métodos de pago**: `whatsapp` (coordinar por chat), `yappy`, `transfer`, `cash_on_delivery` (backend `orderPricing.js`, frontend `storeConfig.js` y `mockBackend.js`: mantenerlos iguales). El checkout ofrece los de `VITE_PAYMENT_METHODS` (por defecto solo `whatsapp`, preseleccionado); con `whatsapp`, `OrderSuccess` arma el mensaje con todo el detalle del pedido. `whatsapp` vence como Yappy/transferencia.
+- **Catálogo inicial**: `frontend/src/demo/catalogData.js` (datos puros) lo usan `mockBackend.js` (demo y modo catálogo) y `backend/scripts/seed_catalog.js` (`npm run db:seed`), para que ambos muestren lo mismo.
 - **Pedidos**: precios, envío y stock los calcula el servidor (los productos no llevan ITBMS: total = subtotal + envío) (`backend/services/orderPricing.js`, configurable con `SHIPPING_COST`/`FREE_SHIPPING_THRESHOLD`; envío gratis por defecto). El frontend usa la misma fórmula (`frontend/src/utils/pricing.js`) con la config de `GET /api/orders/pricing`. Sin descuentos automáticos por estado del producto. Pago manual: `pending → paid → shipped → delivered`; se puede cancelar desde pending o paid (devuelve stock). Las transiciones válidas están en `ORDER_TRANSITIONS` (backend `orderController.js` y frontend `storeConfig.js`, mantenerlas iguales) y cada cambio queda en `order_events`. Los pedidos Yappy/transferencia sin pago vencen a las `PENDING_ORDER_HOURS` (48 h) y devuelven stock; contra entrega no vence. Un cliente puede tener hasta `MAX_PENDING_ORDERS` (3) sin pagar. Si un producto tiene tallas, la talla pedida debe existir y `products.stock` siempre es la suma de sus variantes (`syncProductStock`). El dashboard solo cuenta como venta paid/shipped/delivered.
 - **Productos**: al editar, las variantes conservan su ID y el formulario manda `expected_updated_at`; si el producto cambió (p. ej. una venta) el servidor responde 409 `STALE_PRODUCT`. La tienda pública nunca recibe `admin_notes` (`toPublicProduct`) ni productos que no estén `Published`/`Legacy`.
 - **Sesiones**: `protect` lee el usuario de la BD en cada petición; el rol efectivo es el de la BD y `users.token_version` (campo `tv` del JWT) invalida sesiones. Emails siempre en minúsculas; contraseñas de 8+ caracteres con letras y números.
@@ -98,6 +103,7 @@ FRONTEND_URL / API_PUBLIC_URL                                   # opcionales: UR
 ### Frontend (.env en frontend/)
 ```
 VITE_API_URL=http://localhost:5000/api  # Opcional en dev (proxy de Vite); obligatoria en Vercel
+VITE_PAYMENT_METHODS=whatsapp           # Métodos del checkout, separados por coma (por defecto solo whatsapp)
 VITE_WHATSAPP_NUMBER / VITE_YAPPY_NUMBER / VITE_BANK_*  # Datos de cobro mostrados al cliente
 VITE_INSTAGRAM_URL / VITE_FACEBOOK_URL / VITE_TIKTOK_URL  # Redes del pie (vacío = oculto)
 VITE_SITE_URL                           # URL pública para vistas previas; en Vercel se detecta sola

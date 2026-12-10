@@ -22,7 +22,14 @@ export const SOCIAL_LINKS = [
   { id: 'whatsapp', name: 'WhatsApp', url: WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}` : '' },
 ].filter(s => s.url);
 
-export const PAYMENT_METHODS = [
+/** Todos los métodos que conoce la tienda (el admin los usa para mostrar pedidos antiguos). */
+export const ALL_PAYMENT_METHODS = [
+  {
+    id: 'whatsapp',
+    label: 'Coordinar por WhatsApp',
+    description: 'Acordamos contigo el pago y la entrega por chat.',
+    details: [],
+  },
   {
     id: 'yappy',
     label: 'Yappy',
@@ -50,7 +57,15 @@ export const PAYMENT_METHODS = [
   },
 ];
 
-export const getPaymentMethod = (id) => PAYMENT_METHODS.find(m => m.id === id);
+/**
+ * Métodos que se ofrecen en el checkout, en este orden: VITE_PAYMENT_METHODS (ids separados por
+ * coma, p. ej. "yappy,transfer,whatsapp"). Por defecto solo WhatsApp, hasta integrar pagos.
+ */
+const enabledIds = (env.VITE_PAYMENT_METHODS || 'whatsapp').split(',').map(s => s.trim()).filter(Boolean);
+const enabled = enabledIds.map(id => ALL_PAYMENT_METHODS.find(m => m.id === id)).filter(Boolean);
+export const PAYMENT_METHODS = enabled.length ? enabled : ALL_PAYMENT_METHODS.filter(m => m.id === 'whatsapp');
+
+export const getPaymentMethod = (id) => ALL_PAYMENT_METHODS.find(m => m.id === id);
 
 /** Etiquetas y colores de los estados de un pedido (compartido por admin y perfil). */
 export const ORDER_STATUSES = {

@@ -9,6 +9,9 @@ no hace falta ejecutar migraciones a mano.
 
 ---
 
+> **Etapa actual (diciembre 2026): backend en una PC** con túnel de Cloudflare y BD en Neon → `SERVIDOR-PC.md`.
+> Lo de abajo es para cuando pases el backend a la nube (solo cambia `VITE_API_URL`).
+
 ## Paso 0 — Elegir hosting del backend
 
 **Plan acordado:** mientras la tienda se prepara (sin ventas), usar la **Opción B gratis**
@@ -75,6 +78,7 @@ Paso a paso detallado (con pruebas y monitor anti-sueño): `.specs/PLAN-DE-MEJOR
 1. Proyecto **visualmind** → Settings → General → **Root Directory** = `frontend`, Framework = Vite.
 2. Settings → **Environment Variables** (Production):
    - `VITE_API_URL` = URL del backend **terminando en `/api`** (obligatoria; sin ella la web se ve vacía)
+   - `VITE_PAYMENT_METHODS` = métodos del checkout separados por coma (`whatsapp`, `yappy`, `transfer`, `cash_on_delivery`). Por defecto solo `whatsapp`
    - Datos de cobro (opcionales; lo que quede vacío no se muestra):
      `VITE_WHATSAPP_NUMBER`, `VITE_YAPPY_NUMBER`, `VITE_BANK_NAME`, `VITE_BANK_ACCOUNT_TYPE`,
      `VITE_BANK_ACCOUNT`, `VITE_BANK_HOLDER`
@@ -123,8 +127,10 @@ de suscriptores del newsletter.
 
 ## Flujo de ventas (pago manual)
 
-1. El cliente compra y elige **Yappy**, **Transferencia** o **Contra entrega**.
-2. Ve los datos para pagar y un botón para enviar el comprobante por WhatsApp.
+1. El cliente compra con **Coordinar por WhatsApp** (configuración actual) o, si están activados en
+   `VITE_PAYMENT_METHODS`, con **Yappy**, **Transferencia** o **Contra entrega**.
+2. Con WhatsApp se abre el chat con el detalle del pedido; con los demás ve los datos para pagar y un
+   botón para enviar el comprobante por WhatsApp.
 3. En `/admin/orders` el admin cambia el estado: **Pendiente de pago → Pagado → Enviado → Entregado**.
 4. **Cancelado** devuelve el stock automáticamente (no se puede reabrir).
 
