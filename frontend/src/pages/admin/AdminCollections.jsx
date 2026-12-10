@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axiosConfig';
+import AdminPageHeader from './AdminPageHeader';
 import { 
     Plus, Edit, Trash2, Layers, Image as ImageIcon, 
     Save, X, Loader 
@@ -131,19 +132,13 @@ export default function AdminCollections() {
 
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                <div>
-                    <h2 style={{ fontSize: '2rem', fontWeight: '800', background: 'linear-gradient(to right, #fff, #888)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                        Gestión de Colecciones
-                    </h2>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Las colecciones agrupan categorías y productos por temáticas.</p>
-                </div>
+            <AdminPageHeader title="Colecciones" subtitle="Agrupan productos por temática (Jujutsu Kaisen, Fiestas Patrias…).">
                 <button onClick={handleAddNew} className="btn-primary" style={{ padding: '0.8rem 1.5rem', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <Plus size={20} /> Nueva Colección
+                    <Plus size={20} /> Nueva colección
                 </button>
-            </div>
+            </AdminPageHeader>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
+            <div className="admin-cards-grid">
                 {loading ? (
                     <div style={{ padding: '5rem', textAlign: 'center', gridColumn: '1/-1' }}><Loader className="spin" size={40} /></div>
                 ) : (

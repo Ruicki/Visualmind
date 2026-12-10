@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { getPaymentMethod, whatsappLink } from '../config/storeConfig';
+import { formatMoney } from '../utils/pricing';
 import { useAuth } from '../context/AuthContext';
 import { trackPurchase } from '../utils/analytics';
 import { isCatalogMode } from '../utils/catalogMode';
@@ -26,7 +27,7 @@ export default function OrderSuccess() {
   const shortId = orderData ? String(orderData.id).slice(0, 8).toUpperCase() : '';
   const payment = getPaymentMethod(orderData?.paymentMethod);
   const paymentDetails = (payment?.details || []).filter(([, value]) => value);
-  const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
+  const money = formatMoney;
 
   useEffect(() => {
     if (!orderData) return;

@@ -74,18 +74,23 @@ async function seed({ stock, withCampaign }) {
       const exists = await client.query('SELECT id FROM products WHERE title = $1 LIMIT 1', [p.title]);
       if (exists.rows.length) {
         summary.skipped++;
+        // Rellena la subcategoría (franquicia) si falta, sin tocar lo que el admin ya cambió
+        if (p.sub_category) {
+          await client.query('UPDATE products SET sub_category = $2 WHERE id = $1 AND sub_category IS NULL',
+            [exists.rows[0].id, p.sub_category]);
+        }
         if (p.featured) featuredIds.push(exists.rows[0].id);
         continue;
       }
       const { rows: [row] } = await client.query(
-        `INSERT INTO products (title, description, price, category, image_url, hover_image_url, stock,
+        `INSERT INTO products (title, description, price, category, sub_category, image_url, hover_image_url, stock,
            is_new, featured, new_arrival, show_on_home, lifecycle_state, admin_notes, collection_id, campaign_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+         VALUES ($1, $2, $3, $4, $16, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          RETURNING id`,
         [p.title, CATALOG_DESCRIPTION, p.price, p.category, p.image_url, p.hover_image_url,
           stock * CATALOG_SIZES.length, !!p.is_new, !!p.featured, !!p.new_arrival, !!p.show_on_home,
           p.lifecycle_state || 'Published', p.admin_notes || null,
-          p.collection ? collectionId(p.collection) : null, p.campaign ? campaignId : null]);
+          p.collection ? collectionId(p.collection) : null, p.campaign ? campaignId : null, p.sub_category || null]);
       for (const [size] of CATALOG_SIZES) {
         await client.query(
           'INSERT INTO product_variants (product_id, size, stock) VALUES ($1, $2, $3)', [row.id, size, stock]);

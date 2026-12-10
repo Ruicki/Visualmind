@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axiosConfig';
 import { 
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { getProductImage, compressImage } from '../../utils/imageUtils';
+import { findCategory } from '../../utils/categories';
 import AdminCategories from './AdminCategories';
 import AdminCollections from './AdminCollections';
 import AdminFeaturedProducts from './AdminFeaturedProducts';
@@ -50,19 +52,17 @@ import AdminFeaturedProducts from './AdminFeaturedProducts';
  * @property {ProductVariant[]} variants - Lista de variantes asociadas
  */
 
-/**
- * Categorías estáticas del sistema para fallback en caso de error de conexión
- * o para inicialización del estado.
- */
-const SYSTEM_CATEGORIES = [
-    { label: 'Anime', value: 'anime' },
-    { label: 'Arte', value: 'art' },
-    { label: 'Música', value: 'music' },
-    { label: 'Pop Culture', value: 'pop_culture' },
-    { label: 'Tecnología', value: 'tech' },
-    { label: 'Gaming', value: 'gaming' },
-    { label: 'Personalizado', value: 'custom' }
-];
+
+/** Secciones del catálogo (pestañas). */
+const CATALOG_SECTIONS = ['products', 'categories', 'collections', 'featured'];
+
+/** Estados del ciclo de vida: etiqueta en español y color. Solo Published/Legacy se ven en la tienda. */
+const LIFECYCLE = {
+    Published: { label: 'Publicado', color: '#10b981' },
+    Draft: { label: 'Borrador', color: '#9ca3af' },
+    Legacy: { label: 'Legado', color: '#f59e0b' },
+    Archived: { label: 'Archivado', color: '#ef4444' },
+};
 
 /**
  * @component AdminProducts
@@ -92,7 +92,7 @@ export default function AdminProducts() {
         id: null,
         title: '',
         description: '',
-        category: 'anime',
+        category: '',
         sub_category: '',
         parent_category: '',
         price: '',
@@ -123,14 +123,17 @@ export default function AdminProducts() {
     const hoverFileInputRef = useRef(null);
     const [imageError, setImageError] = useState(false);
     const [hoverImageError, setHoverImageError] = useState(false);
-    const [categories, setCategories] = useState(SYSTEM_CATEGORIES.map(c => c.value));
     const [subCategories, setSubCategories] = useState([]);
     const [customCategory, setCustomCategory] = useState(false);
     const [uploadError, setUploadError] = useState(null);
     const [skuError, setSkuError] = useState(null);
     const [dragOver, setDragOver] = useState(false);
     const [hoverDragOver, setHoverDragOver] = useState(false);
-    const [currentSection, setCurrentSection] = useState('products');
+    // La sección del catálogo vive en la URL (?seccion=categories) para poder enlazarla
+    const [searchParams, setSearchParams] = useSearchParams();
+    const requestedSection = searchParams.get('seccion');
+    const currentSection = CATALOG_SECTIONS.includes(requestedSection) ? requestedSection : 'products';
+    const setCurrentSection = (id) => setSearchParams(id === 'products' ? {} : { seccion: id }, { replace: true });
 
     useEffect(() => {
         fetchProducts();
@@ -141,8 +144,8 @@ export default function AdminProducts() {
      * @function getCategoryDetails
      * @description Obtiene el objeto completo de categoría basado en el slug almacenado en el producto.
      */
-    const getCategoryDetails = (slug) => {
-        return allCategories.find(c => c.slug === slug) || { name: slug, icon: '🏷️' };
+    const getCategoryDetails = (value) => {
+        return findCategory(allCategories, value) || { name: value || '—', icon: '🏷️' };
     };
 
     /**
@@ -174,31 +177,13 @@ export default function AdminProducts() {
         }
     };
 
-    const _fetchCampaigns = async () => {
-        try {
-            const response = await api.get('/campaigns/admin');
-            setAvailableCampaigns(response.data || []);
-        } catch (error) {
-            console.error('Error fetching campaigns:', error);
-        }
-    };
-
+    // Subcategorías ya usadas, como sugerencias del campo de texto
     const fetchDynamicMetadata = async () => {
         try {
-            const [catRes, subRes] = await Promise.all([
-                api.get('/products/categories'),
-                api.get('/products/sub-categories')
-            ]);
-            // Merge: DB categories + system categories (sin duplicados)
-            const dbCats = catRes.data || [];
-            const systemVals = SYSTEM_CATEGORIES.map(c => c.value);
-            const merged = [...new Set([...systemVals, ...dbCats])];
-            setCategories(merged);
-            setSubCategories(subRes.data || []);
+            const { data } = await api.get('/products/sub-categories');
+            setSubCategories(data || []);
         } catch (error) {
-            // Si falla el backend, usar categorías del sistema
-            setCategories(SYSTEM_CATEGORIES.map(c => c.value));
-            console.error('Error fetching metadata:', error);
+            console.error('Error fetching sub-categories:', error);
         }
     };
 
@@ -227,7 +212,8 @@ export default function AdminProducts() {
             id: product.id,
             title: product.title,
             description: product.description || '',
-            category: product.category,
+            // Datos viejos guardaban el nombre de la categoría: se normaliza al slug
+            category: findCategory(allCategories, product.category)?.slug || product.category || '',
             sub_category: product.sub_category || '',
             parent_category: product.parent_category || '',
             price: product.price,
@@ -271,7 +257,7 @@ export default function AdminProducts() {
             id: null,
             title: '',
             description: '',
-            category: categories[0] || 'anime',
+            category: allCategories[0]?.slug || '',
             sub_category: '',
             parent_category: '',
             price: '',
@@ -306,6 +292,11 @@ export default function AdminProducts() {
 
     const handleSave = async (e) => {
         e.preventDefault();
+        if (!String(formData.category || '').trim()) {
+            setActiveTab('basic');
+            alert(t('admin.category_required', 'Elige una categoría para el producto.'));
+            return;
+        }
         setIsSaving(true);
 
         try {
@@ -460,19 +451,15 @@ export default function AdminProducts() {
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container">
             {/* Tabs de sección */}
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', background: 'rgba(255,255,255,0.03)', padding: '0.4rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', width: 'fit-content' }}>
+            <div className="admin-tabs" role="tablist">
                 {sectionTabs.map(tab => (
                     <button
                         key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={currentSection === tab.id}
                         onClick={() => setCurrentSection(tab.id)}
-                        style={{
-                            padding: '0.7rem 1.5rem', border: 'none', borderRadius: '12px',
-                            background: currentSection === tab.id ? 'var(--primary)' : 'transparent',
-                            color: currentSection === tab.id ? 'black' : 'var(--text-secondary)',
-                            fontWeight: '700', fontSize: '0.85rem', cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            transition: 'all 0.3s'
-                        }}
+                        className={`admin-tab${currentSection === tab.id ? ' active' : ''}`}
                     >
                         <tab.icon size={18} />
                         {tab.label}
@@ -483,12 +470,13 @@ export default function AdminProducts() {
             {currentSection === 'products' && (
             <>
             {/* Cabecera */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+            <div className="admin-page-header">
                 <div>
-                    <h2 style={{ fontSize: '2rem', fontWeight: '800', background: 'linear-gradient(to right, #fff, #888)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                        {t('admin.products') || 'Gestión de Productos'}
-                    </h2>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Administra tu catálogo, variantes y stock local.</p>
+                    <h2 className="admin-page-title">{t('admin.products', 'Productos')}</h2>
+                    <p className="admin-page-subtitle">
+                        {t('admin.products_subtitle', 'Precios, tallas, stock y visibilidad de cada camiseta.')}
+                        {!loading && ` · ${products.length} ${products.length === 1 ? t('admin.product_one', 'producto') : t('admin.product_many', 'productos')}`}
+                    </p>
                 </div>
                 <button onClick={handleAddNew} className="btn-primary" style={{ padding: '0.8rem 1.5rem', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <Plus size={20} /> {t('admin.add_product') || 'Nuevo Producto'}
@@ -529,16 +517,16 @@ export default function AdminProducts() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {products.filter(p => p.title.toLowerCase().includes(searchTerm.toLowerCase())).map(product => (
+                                {products.filter(p => [p.title, p.category, p.sub_category, p.sku].some(f => String(f || '').toLowerCase().includes(searchTerm.toLowerCase()))).map(product => (
                                     <tr key={product.id} className="table-row-hover" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                                         <td style={{ padding: '1rem 1.2rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                                <div style={{ width: '45px', height: '45px', borderRadius: '10px', overflow: 'hidden', background: '#222' }}>
+                                                <div style={{ width: '45px', height: '45px', borderRadius: '10px', overflow: 'hidden', background: '#222', flexShrink: 0 }}>
                                                     <img src={getProductImage(null, product.image_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                                 </div>
                                                 <div>
-                                                    <div style={{ fontWeight: '600', fontSize: '0.95rem' }}>{product.title}</div>
-                                                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>SKU: {product.sku || 'N/A'}</div>
+                                                    <div style={{ fontWeight: '600', fontSize: '0.95rem', minWidth: '150px' }}>{product.title}</div>
+                                                    {product.sku && <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>SKU: {product.sku}</div>}
                                                 </div>
                                             </div>
                                         </td>
@@ -553,7 +541,9 @@ export default function AdminProducts() {
                                             </span>
                                         </td>
                                         <td style={{ padding: '1rem 1.2rem' }}>
-                                            <span style={{padding: '0.3rem 0.6rem', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem' ,textTransform: 'capitalize'}}>{product.sub_category}</span>
+                                            {product.sub_category
+                                                ? <span className="admin-pill" style={{ background: 'rgba(var(--tint), 0.05)', fontWeight: 600 }}>{product.sub_category}</span>
+                                                : <span className="admin-muted">—</span>}
                                         </td>
                                         <td style={{ padding: '1rem 1.2rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -565,18 +555,12 @@ export default function AdminProducts() {
                                                 {product.variants?.length > 0 && <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>({product.variants.length} var)</span>}
                                             </div>
                                         </td>
-                                        <td style={{ padding: '1rem 1.2rem', fontWeight: '700', color: '#00ff08ff' }}>${product.price}</td>
+                                        <td style={{ padding: '1rem 1.2rem', fontWeight: '700', whiteSpace: 'nowrap' }}>${Number(product.price).toFixed(2)}</td>
                                         <td style={{ padding: '1rem 1.2rem' }}>
-                                            <span style={{ 
-                                                padding: '0.3rem 0.6rem', 
-                                                borderRadius: '8px', 
-                                                background: product.lifecycle_state === 'Legacy' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)', 
-                                                color: product.lifecycle_state === 'Legacy' ? '#ef4444' : '#10b981',
-                                                fontSize: '0.75rem',
-                                                fontWeight: '600'
-                                            }}>
-                                                {product.lifecycle_state || 'Published'}
-                                            </span>
+                                            {(() => {
+                                                const state = LIFECYCLE[product.lifecycle_state] || LIFECYCLE.Published;
+                                                return <span className="admin-pill" style={{ background: `${state.color}1a`, color: state.color }}>{state.label}</span>;
+                                            })()}
                                             {product.campaign_id && (
                                                 <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                                     <Zap size={12} /> Evento Asignado
@@ -662,7 +646,7 @@ export default function AdminProducts() {
                                                 <div className="form-group">
                                                     <label className="label-text">Categoría</label>
                                                     <select
-                                                        value={customCategory ? '__custom__' : (allCategories.find(c => c.slug === formData.category) ? formData.category : '__custom__')}
+                                                        value={customCategory ? '__custom__' : (!formData.category ? '' : (findCategory(allCategories, formData.category)?.slug || '__custom__'))}
                                                         onChange={e => {
                                                             if (e.target.value === '__custom__') {
                                                                 setCustomCategory(true);
@@ -680,7 +664,7 @@ export default function AdminProducts() {
                                                         ))}
                                                         <option value="__custom__">✏️ Personalizado...</option>
                                                     </select>
-                                                    {(customCategory || (!allCategories.find(c => c.slug === formData.category) && formData.category)) && (
+                                                    {(customCategory || (!findCategory(allCategories, formData.category) && formData.category)) && (
                                                         <input
                                                             type="text"
                                                             value={formData.category}
@@ -1131,43 +1115,6 @@ export default function AdminProducts() {
                 )}
             </AnimatePresence>
 
-            <style>{`
-                .modal-overlay {
-                    position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
-                    z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
-                }
-                .label-text { font-size: 0.85rem; font-weight: 600; color: #aaa; margin-bottom: 0.5rem; display: block; }
-                .input-field { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0.8rem; color: white; transition: all 0.3s; }
-                .input-field:focus { border-color: var(--primary); outline: none; background: rgba(255,255,255,0.08); }
-                .input-field-small { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.5rem; color: white; font-size: 0.8rem; }
-                .custom-select { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0.8rem; color: white; cursor: pointer; }
-                .table-row-hover:hover { background: rgba(255,255,255,0.02); }
-                .icon-btn-blue { background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; transition: all 0.2s; }
-                .icon-btn-blue:hover { background: #3b82f6; color: white; transform: translateY(-2px); }
-                .icon-btn-red { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; transition: all 0.2s; }
-                .icon-btn-red:hover { background: #ef4444; color: white; transform: translateY(-2px); }
-                .close-btn { background: rgba(255,255,255,0.05); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-                .spin { animation: spin 1s linear infinite; }
-                
-                .tooltip-container { position: relative; display: inline-block; cursor: help; }
-                .tooltip-content {
-                    position: absolute; bottom: 120%; left: 0; width: 220px;
-                    background: #1a1a1a; color: white; padding: 1rem; border-radius: 12px;
-                    border: 1px solid rgba(255,255,255,0.1); font-size: 0.75rem;
-                    opacity: 0; visibility: hidden; transition: all 0.3s; z-index: 100;
-                    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-                }
-                .tooltip-container:hover .tooltip-content { opacity: 1; visibility: visible; bottom: 130%; }
-                .ratio-preview { 
-                    margin-top: 0.8rem; border: 1px solid var(--primary); 
-                    background: rgba(var(--primary-rgb), 0.1); border-radius: 4px;
-                    display: flex; align-items: center; justify-content: center; font-size: 0.6rem;
-                }
-                .ratio-4-5 { width: 40px; height: 50px; }
-                .ratio-16-9 { width: 60px; height: 34px; }
-                .ratio-1-1 { width: 40px; height: 40px; }
-            `}</style>
             </>
         )}
 

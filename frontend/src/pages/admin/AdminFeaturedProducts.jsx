@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axiosConfig';
+import AdminPageHeader from './AdminPageHeader';
 
 const DEFAULT_SLOTS = 8;
 const CAMPAIGN_SLOTS = 5;
@@ -161,20 +162,16 @@ export default function AdminFeaturedProducts({ campaignId = null }) {
     }
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container" style={{ padding: '2rem' }}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container">
 
             {/* ── Header ── */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '3rem', flexWrap: 'wrap', gap: '1rem' }}>
-                <div>
-                    <h2 style={{ fontSize: '2.5rem', fontWeight: '900', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <Star size={28} style={{ color: '#facc15' }} />
-                        {campaignId ? 'Slots de Campaña' : 'Productos Destacados'}
-                    </h2>
-                    <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '0.25rem' }}>
-                        {campaignId ? `Gestiona los ${totalSlots} slots de esta campaña.` : `Gestiona los ${totalSlots} slots del carousel global.`}
-                    </p>
-                </div>
-
+            <AdminPageHeader
+                icon={<Star size={26} style={{ color: 'var(--primary)' }} />}
+                title={campaignId ? 'Productos de la campaña' : 'Productos destacados'}
+                subtitle={campaignId
+                    ? `Elige hasta ${totalSlots} productos para mostrar en esta campaña.`
+                    : `Elige hasta ${totalSlots} productos para el carrusel de "Piezas de Autor" en el inicio.`}
+            >
                 <button
                     onClick={handleSave}
                     disabled={isSaving}
@@ -182,9 +179,9 @@ export default function AdminFeaturedProducts({ campaignId = null }) {
                     style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.8rem', borderRadius: '12px', fontSize: '0.95rem' }}
                 >
                     {isSaving ? <Loader className="spin" size={18} /> : <Save size={18} />}
-                    Guardar Configuración
+                    Guardar cambios
                 </button>
-            </div>
+            </AdminPageHeader>
 
             {/* ── Feedback de guardado ── */}
             <AnimatePresence>

@@ -12,9 +12,9 @@ import {
     CATALOG_CAMPAIGN, CATALOG_CATEGORIES, CATALOG_COLLECTIONS, CATALOG_DESCRIPTION, CATALOG_PRODUCTS, CATALOG_SIZES
 } from './catalogData.js';
 
-const STORAGE_KEY = 'visualmind-demo-db-v1';
+const STORAGE_KEY = 'visualmind-demo-db-v2';
 // Modo catálogo: se renueva al cambiar el catálogo integrado (v2 = fotos reales de /Post)
-const CATALOG_KEY = 'visualmind-catalog-v2';
+const CATALOG_KEY = 'visualmind-catalog-v3';
 export const DEMO_ADMIN = { email: 'admin@demo.visualmind', password: 'Admin2026' };
 export const DEMO_CUSTOMER = { email: 'cliente@demo.visualmind', password: 'Cliente2026' };
 
@@ -306,7 +306,6 @@ on('get', '/categories', () => [...db.categories].sort((a, b) => a.name.localeCo
 on('post', '/categories', ({ user, body }) => { requireAdmin(user); const c = { id: uid(), name: body.name, slug: body.slug, icon: body.icon || null, description: body.description || '', created_at: now() }; db.categories.push(c); return [201, c]; });
 on('put', '/categories/:id', ({ user, body, params }) => { requireAdmin(user); const c = db.categories.find(x => x.id === params.id); if (!c) fail(404, 'Categoría no encontrada'); Object.assign(c, { name: body.name, slug: body.slug, icon: body.icon, description: body.description }); return c; });
 on('delete', '/categories/:id', ({ user, params }) => { requireAdmin(user); db.categories = db.categories.filter(c => c.id !== params.id); return { message: 'Categoría eliminada' }; });
-on('get', '/subcategories', () => []);
 
 on('get', '/collections', () => db.collections);
 on('get', '/collections/:slug/products', ({ params }) => {
@@ -507,8 +506,16 @@ on('put', '/orders/:id/status', ({ user, body, params }) => {
 });
 
 // --- Admin: panel y reportes ---
-on('get', '/admin/stats', ({ user }) => {
+// Mismas reglas que adminController.getDashboardStats
+const LOW_STOCK_THRESHOLD = 3;
+const STORE_TZ_OFFSET_MS = -5 * 36e5; // Panamá (UTC-5, sin horario de verano)
+const storeDay = (date) => {
+    const d = new Date(new Date(date).getTime() + STORE_TZ_OFFSET_MS);
+    return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+on('get', '/admin/stats', ({ user, query }) => {
     requireAdmin(user);
+    const salesDays = String(query.days) === '30' ? 30 : 7;
     const paid = db.orders.filter(o => PAID.includes(o.status));
     const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
     const lastStart = new Date(monthStart); lastStart.setMonth(lastStart.getMonth() - 1);
@@ -516,21 +523,37 @@ on('get', '/admin/stats', ({ user }) => {
     const thisMonth = sum(paid.filter(o => new Date(o.created_at) >= monthStart));
     const lastMonth = sum(paid.filter(o => new Date(o.created_at) >= lastStart && new Date(o.created_at) < monthStart));
     const pending = db.orders.filter(o => o.status === 'pending');
-    const week = {};
-    paid.filter(o => Date.now() - new Date(o.created_at) < 7 * 864e5).forEach(o => {
-        const d = new Date(o.created_at); const key = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-        week[key] = round2((week[key] || 0) + Number(o.total));
+    // Un punto por día (los días sin ventas en 0), contando en la hora de la tienda
+    const series = Array.from({ length: salesDays }, (_, i) => ({ date: storeDay(Date.now() - (salesDays - 1 - i) * 864e5), amount: 0, orders: 0 }));
+    paid.forEach(o => {
+        const point = series.find(s => s.date === storeDay(o.created_at));
+        if (point) { point.amount = round2(point.amount + Number(o.total)); point.orders += 1; }
+    });
+    const buyers = new Set(db.users.filter(u => u.role === 'customer').map(u => u.id));
+    db.orders.filter(o => o.status !== 'cancelled').forEach(o => {
+        const key = o.user_id || (o.shipping_details.email || '').trim().toLowerCase() || String(o.shipping_details.phone || '').replace(/\D/g, '');
+        if (key) buyers.add(key);
     });
     const sold = {};
     paid.forEach(o => o.items.forEach(i => { sold[i.title] = sold[i.title] || { title: i.title, sales_count: 0, items_sold: 0 }; sold[i.title].sales_count += 1; sold[i.title].items_sold += i.quantity; }));
-    const low = db.variants.filter(v => v.stock < 10).map(v => { const p = db.products.find(x => x.id === v.product_id); return p && { id: p.id, title: `${p.title} (${v.size}/${v.color || ''})`, stock: v.stock, image_url: p.image_url, type: 'Variant' }; }).filter(Boolean).slice(0, 10);
+    const visible = (p) => ['Published', 'Legacy'].includes(p.lifecycle_state || 'Published');
+    const low = [
+        ...db.variants.filter(v => v.stock <= LOW_STOCK_THRESHOLD).map(v => {
+            const p = db.products.find(x => x.id === v.product_id);
+            return p && visible(p) && { id: p.id, title: p.title, variant: [v.size, v.color].filter(Boolean).join(' / ') || null, stock: v.stock, image_url: p.image_url };
+        }),
+        ...db.products.filter(p => visible(p) && p.stock <= LOW_STOCK_THRESHOLD && !db.variants.some(v => v.product_id === p.id))
+            .map(p => ({ id: p.id, title: p.title, variant: null, stock: p.stock, image_url: p.image_url })),
+    ].filter(Boolean).sort((a, b) => a.stock - b.stock || a.title.localeCompare(b.title)).slice(0, 8);
     return {
         stats: {
             totalSales: sum(paid), salesThisMonth: thisMonth, growth: lastMonth > 0 ? Math.round((thisMonth - lastMonth) / lastMonth * 1000) / 10 : null,
             pendingPayment: { count: pending.length, amount: sum(pending) }, totalOrders: db.orders.filter(o => o.status !== 'cancelled').length,
-            totalCustomers: db.users.filter(u => u.role === 'customer').length, newsletterSubscribers: db.newsletter.length
+            totalCustomers: buyers.size, registeredCustomers: db.users.filter(u => u.role === 'customer').length,
+            newsletterSubscribers: db.newsletter.length
         },
-        weeklySales: Object.entries(week).map(([date, amount]) => ({ date, amount })),
+        salesDays, lowStockThreshold: LOW_STOCK_THRESHOLD,
+        weeklySales: series,
         topSellers: Object.values(sold).sort((a, b) => b.items_sold - a.items_sold).slice(0, 5),
         recentOrders: [...db.orders].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5).map(o => ({ ...o, customer_email: o.shipping_details.email, customer_name: o.shipping_details.name })),
         lowStock: low

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axiosConfig';
+import AdminPageHeader from './AdminPageHeader';
+import { categoryKey, invalidateCategories } from '../../utils/categories';
 import { 
     Tag, Plus, Trash2, Edit, CheckCircle2, 
     AlertCircle, Loader, RefreshCw, X, 
@@ -56,10 +58,10 @@ export default function AdminCategories() {
 
             // Contar productos por categoría
             const counts = {};
+            // Clave normalizada: cuenta igual "anime" y "Anime" (datos viejos guardaban el nombre)
             (productsRes.data || []).forEach(p => {
-                if (p.category) {
-                    counts[p.category] = (counts[p.category] || 0) + 1;
-                }
+                const key = categoryKey(p.category);
+                if (key) counts[key] = (counts[key] || 0) + 1;
             });
             setProductCounts(counts);
         } catch (e) {
@@ -68,6 +70,13 @@ export default function AdminCategories() {
         } finally {
             setLoading(false);
         }
+    };
+
+    /** Productos de una categoría: por slug o por nombre (ambos normalizados). */
+    const countFor = (cat) => {
+        const bySlug = productCounts[categoryKey(cat.slug)] || 0;
+        const nameKey = categoryKey(cat.name);
+        return nameKey && nameKey !== categoryKey(cat.slug) ? bySlug + (productCounts[nameKey] || 0) : bySlug;
     };
 
     const showFeedback = (type, msg) => {
@@ -132,6 +141,7 @@ export default function AdminCategories() {
                 await api.post('/categories', formData);
                 showFeedback('success', 'Nueva categoría creada.');
             }
+            invalidateCategories();
             loadData();
             closeModal();
         } catch (error) {
@@ -146,7 +156,7 @@ export default function AdminCategories() {
      * Elimina una categoría.
      */
     const handleDelete = async (id, slug) => {
-        if ((productCounts[slug] || 0) > 0) {
+        if (countFor(categories.find(c => c.id === id) || { slug }) > 0) {
             showFeedback('error', 'No puedes eliminar una categoría que tiene productos asociados.');
             return;
         }
@@ -156,6 +166,7 @@ export default function AdminCategories() {
         try {
             await api.delete(`/categories/${id}`);
             showFeedback('success', 'Categoría eliminada.');
+            invalidateCategories();
             loadData();
         } catch (error) {
             showFeedback('error', error.response?.data?.error || 'Error al eliminar.');
@@ -164,34 +175,14 @@ export default function AdminCategories() {
 
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container">
-            {/* Header con glassmorphism */}
-            <div style={{ 
-                display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', 
-                marginBottom: '2.5rem', flexWrap: 'wrap', gap: '1.5rem' 
-            }}>
-                <div>
-                    <h2 style={{
-                        fontSize: '2.5rem', fontWeight: '900',
-                        background: 'linear-gradient(135deg, #fff 0%, #888 100%)',
-                        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                        letterSpacing: '-1px'
-                    }}>
-                        Categorías
-                    </h2>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', marginTop: '0.5rem' }}>
-                        Gestiona las etiquetas principales de tu catálogo.
-                    </p>
-                </div>
-                
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                    <button onClick={loadData} className="refresh-btn">
-                        <RefreshCw size={18} />
-                    </button>
-                    <button onClick={() => openModal()} className="add-btn-premium">
-                        <Plus size={20} /> Nueva Categoría
-                    </button>
-                </div>
-            </div>
+            <AdminPageHeader title="Categorías" subtitle="Agrupan las camisetas en la tienda (Anime, Deportes…). Los productos guardan el slug.">
+                <button onClick={loadData} className="refresh-btn" aria-label="Recargar" title="Recargar">
+                    <RefreshCw size={18} />
+                </button>
+                <button onClick={() => openModal()} className="add-btn-premium">
+                    <Plus size={20} /> Nueva categoría
+                </button>
+            </AdminPageHeader>
 
             {/* Feedback floating */}
             <AnimatePresence>
@@ -235,7 +226,7 @@ export default function AdminCategories() {
                                 className="category-card-premium"
                             >
                                 <div className="card-badge">
-                                    {productCounts[cat.slug] || 0} productos
+                                    {countFor(cat)} {countFor(cat) === 1 ? 'producto' : 'productos'}
                                 </div>
                                 <div className="cat-icon-large">{cat.icon}</div>
                                 <h3 className="cat-name">{cat.name}</h3>
@@ -354,258 +345,6 @@ export default function AdminCategories() {
                 )}
             </AnimatePresence>
 
-            <style dangerouslySetInnerHTML={{ __html: `
-                .categories-grid-premium {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-                    gap: 1.5rem;
-                }
-
-                .category-card-premium {
-                    position: relative;
-                    background: rgba(255, 255, 255, 0.03);
-                    border: 1px solid rgba(255, 255, 255, 0.05);
-                    border-radius: 24px;
-                    padding: 2rem;
-                    text-align: center;
-                    overflow: hidden;
-                    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-                }
-
-                .category-card-premium:hover {
-                    transform: translateY(-8px);
-                    background: rgba(255, 255, 255, 0.05);
-                    border-color: var(--primary);
-                    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-                }
-
-                .card-badge {
-                    position: absolute;
-                    top: 1rem;
-                    right: 1rem;
-                    background: rgba(var(--primary-rgb), 0.1);
-                    color: var(--primary);
-                    padding: 0.3rem 0.8rem;
-                    border-radius: 100px;
-                    font-size: 0.7rem;
-                    font-weight: 800;
-                    border: 1px solid rgba(var(--primary-rgb), 0.2);
-                }
-
-                .cat-icon-large {
-                    font-size: 3.5rem;
-                    margin-bottom: 1.2rem;
-                    filter: drop-shadow(0 5px 15px rgba(0,0,0,0.3));
-                }
-
-                .cat-name {
-                    font-size: 1.4rem;
-                    font-weight: 800;
-                    margin-bottom: 0.5rem;
-                    color: white;
-                }
-
-                .cat-desc {
-                    font-size: 0.85rem;
-                    color: var(--text-secondary);
-                    margin-bottom: 1rem;
-                    line-height: 1.5;
-                    display: -webkit-box;
-                    -webkit-line-clamp: 2;
-                    -webkit-box-orient: vertical;
-                    overflow: hidden;
-                }
-
-                .cat-slug {
-                    display: inline-block;
-                    font-family: 'JetBrains Mono', monospace;
-                    font-size: 0.75rem;
-                    color: var(--primary);
-                    background: rgba(var(--primary-rgb), 0.1);
-                    padding: 0.2rem 0.6rem;
-                    border-radius: 6px;
-                }
-
-                .cat-actions-overlay {
-                    position: absolute;
-                    bottom: 0;
-                    left: 0;
-                    right: 0;
-                    height: 60px;
-                    background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    gap: 1rem;
-                    opacity: 0;
-                    transform: translateY(20px);
-                    transition: all 0.3s ease;
-                }
-
-                .category-card-premium:hover .cat-actions-overlay {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-
-                .cat-action-btn {
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 10px;
-                    border: none;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                }
-
-                .cat-action-btn.edit { background: #3b82f6; color: white; }
-                .cat-action-btn.delete { background: #ef4444; color: white; }
-                .cat-action-btn:hover { transform: scale(1.1); filter: brightness(1.2); }
-
-                /* Buttons */
-                .refresh-btn {
-                    width: 46px; height: 46px;
-                    border-radius: 14px;
-                    border: 1px solid rgba(255,255,255,0.1);
-                    background: rgba(255,255,255,0.05);
-                    color: white; cursor: pointer;
-                    display: flex; align-items: center; justify-content: center;
-                    transition: all 0.2s;
-                }
-                .refresh-btn:hover { background: rgba(255,255,255,0.1); transform: rotate(30deg); }
-
-                .add-btn-premium {
-                    padding: 0 1.5rem;
-                    height: 46px;
-                    border-radius: 14px;
-                    background: var(--primary);
-                    color: black;
-                    border: none;
-                    font-weight: 800;
-                    display: flex;
-                    align-items: center;
-                    gap: 0.6rem;
-                    cursor: pointer;
-                    transition: all 0.3s;
-                    box-shadow: 0 4px 15px rgba(var(--primary-rgb), 0.3);
-                }
-                .add-btn-premium:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(var(--primary-rgb), 0.5); }
-
-                /* Modal Premium */
-                .modal-overlay-premium {
-                    position: fixed;
-                    inset: 0;
-                    background: rgba(0,0,0,0.85);
-                    backdrop-filter: blur(10px);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    z-index: 2000;
-                    padding: 1rem;
-                }
-
-                .modal-content-premium {
-                    background: #111;
-                    border: 1px solid rgba(255,255,255,0.1);
-                    border-radius: 28px;
-                    width: 100%;
-                    max-width: 550px;
-                    overflow: hidden;
-                    box-shadow: 0 30px 60px rgba(0,0,0,0.8);
-                }
-
-                .modal-header {
-                    padding: 1.5rem 2rem;
-                    border-bottom: 1px solid rgba(255,255,255,0.05);
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                }
-
-                .modal-header h3 { font-size: 1.3rem; font-weight: 800; }
-
-                .close-btn {
-                    background: rgba(255,255,255,0.05);
-                    border: none; color: #888;
-                    width: 32px; height: 32px; border-radius: 8px;
-                    cursor: pointer; transition: all 0.2s;
-                }
-                .close-btn:hover { background: rgba(239,68,68,0.1); color: #ef4444; }
-
-                .modal-form { padding: 2rem; }
-
-                .form-group-grid {
-                    display: grid;
-                    grid-template-columns: 1fr 1fr;
-                    gap: 1.5rem;
-                    margin-bottom: 1.5rem;
-                }
-
-                .input-group { margin-bottom: 1.5rem; }
-                .input-group label {
-                    display: block;
-                    font-size: 0.8rem;
-                    font-weight: 700;
-                    color: var(--text-secondary);
-                    margin-bottom: 0.5rem;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                }
-
-                .input-group input, .input-group textarea {
-                    width: 100%;
-                    background: rgba(255,255,255,0.03);
-                    border: 1px solid rgba(255,255,255,0.1);
-                    border-radius: 12px;
-                    padding: 0.8rem 1rem;
-                    color: white;
-                    font-size: 0.95rem;
-                    transition: all 0.2s;
-                }
-
-                .input-group input:focus, .input-group textarea:focus {
-                    outline: none;
-                    border-color: var(--primary);
-                    background: rgba(var(--primary-rgb), 0.05);
-                }
-
-                .modal-footer {
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 1rem;
-                    margin-top: 1rem;
-                }
-
-                .cancel-btn {
-                    padding: 0.8rem 1.5rem;
-                    border-radius: 12px;
-                    background: transparent;
-                    border: 1px solid rgba(255,255,255,0.1);
-                    color: white;
-                    cursor: pointer;
-                    font-weight: 600;
-                }
-
-                .save-btn-premium {
-                    padding: 0.8rem 1.8rem;
-                    border-radius: 12px;
-                    background: var(--primary);
-                    color: black;
-                    border: none;
-                    font-weight: 800;
-                    display: flex;
-                    align-items: center;
-                    gap: 0.6rem;
-                    cursor: pointer;
-                    transition: all 0.3s;
-                }
-
-                .save-btn-premium:disabled { opacity: 0.5; cursor: not-allowed; }
-
-                .spin { animation: spin 1s linear infinite; }
-                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-            `}} />
         </motion.div>
     );
 }

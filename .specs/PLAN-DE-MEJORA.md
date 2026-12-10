@@ -86,6 +86,33 @@ Orden para la nube: **Neon → Render → Vercel → Probar.** Nada de lo de las
 | **1.3 Aviso visible del modo catálogo** en la barra superior (solo texto discreto) y en el login del admin ("el servidor está despertando, intenta en 1 min"). | Hoy no se distingue a simple vista si la tienda es real o de ejemplo. | Bajo | RNF-03 |
 | **1.4 Stock real en el modo catálogo**: que el catálogo integrado se genere desde la BD (exportar un JSON en cada build o desde el admin) en vez de datos inventados. | Que el modo catálogo y la tienda real muestren lo mismo. | Medio | RNF-04 |
 
+## 3b. Fase 1b — Panel, incongruencias y celular ✅
+
+Pedido del dueño: *"mejora el panel, corrige todas las incongruencias, rescala la página y refactoriza el proyecto"*. "Rescalar" se tomó como **adaptar a celular y tablet** (RNF-15). Auditoría hecha con capturas de cada página a 1440 px y en un iPhone (390 px), con el catálogo de ejemplo y 6 pedidos de prueba.
+
+**Encontrado y corregido**
+
+| # | Dónde | Problema | Arreglo |
+|---|---|---|---|
+| A-1 | Panel en celular | Menú lateral fijo de 260 px: el contenido quedaba cortado e inutilizable | Menú como cajón con botón ☰, rejillas que se apilan, modales a pantalla completa (RF-49) |
+| A-2 | Cabecera del panel | Decía "Dashboard" en Categorías, Colecciones, Destacados y Campañas; avatar vacío; "Usuario Admin" | Título según la sección; inicial del correo en el avatar; nombre real o "Administrador" |
+| A-3 | Rutas | `/admin/campaigns` duplicaba Eventos; Categorías/Colecciones/Destacados existían como páginas sueltas sin menú | Redirigen a su sección; la pestaña del catálogo va en la URL (RF-49b) |
+| A-4 | Estilos | Modales y formularios dependían de un `<style>` dentro de Productos: Campañas abierta directo salía sin estilos | Todo en `pages/admin/admin.css`, cargado una vez por el layout |
+| A-5 | Categorías | Todas decían "0 productos": los productos del seed guardaban el nombre ("Anime") y el panel buscaba el slug ("anime"); renombrar una categoría dejaba productos huérfanos | Slug como valor único (migración idempotente en `schema.sql`, seed con slugs), comparación tolerante (`utils/categories.js`), renombrar mueve los productos |
+| A-6 | Dashboard | "Clientes 0" con pedidos de invitados; columna Cliente vacía; stock bajo sin nombres (un color NULL anulaba el título) y con umbral de 10; selector 7/30 días que no hacía nada; gráfico de un solo punto | Clientes = cuentas + invitados; nombre del envío; `concat_ws` y umbral 3 (`LOW_STOCK_THRESHOLD`); periodo real; serie con días en 0 en hora de Panamá |
+| A-7 | Productos | Columna Subcategoría con pastillas vacías, "SKU: N/A" en todo, estados en inglés (Published/Draft), precio verde neón, categorías inventadas de una plantilla (Música, Gaming…) | Franquicia en el seed, SKU solo si existe, estados en español con color, búsqueda por categoría/franquicia/SKU |
+| A-8 | Campañas | Solo la fecha de inicio; "Activa" aunque ya hubiera vencido; botón "Expirar Obsoletos" casi invisible | Rango de fechas, tipo (Temporada/Campaña), estado real (Programada/Activa/Vencida/Inactiva), botón visible |
+| A-9 | Colores | Acentos azules en Ajustes y botones de editar; texto blanco sobre botón mostaza en Pedidos | Acento de la marca (`--primary`, `--on-primary`) |
+| A-10 | Tienda en celular | Las secciones "Piezas de Autor" y "Explora el Catálogo" pegaban el texto al borde; título de la colección destacada oscuro sobre foto oscura; Shop sin título y con categorías de respaldo inventadas | Márgenes del `.container`; textos sobre foto en blanco fijo; título "La Colección"; nombres reales de categoría ("Panamá") |
+
+**Refactor hecho**: cabecera común `AdminPageHeader`; `formatMoney` compartido (`utils/pricing.js`); código muerto eliminado (`AdminSubcategoriesSection.jsx`, `subcategoryController.js`, `subcategoryRoutes.js`, que nunca se montaban, y estados sin uso en Productos); tests nuevos de categorías.
+
+**Pendiente (refactor más grande, proponer antes de hacerlo)**
+- Partir `AdminProducts.jsx` (~1100 líneas) en tabla, formulario y pestañas del formulario.
+- Pasar a clases de `admin.css` los estilos en línea que quedan en Campañas, Colecciones y Destacados.
+- Vista de tarjetas (en vez de tabla con scroll) para Productos y Pedidos en el celular.
+- Barra superior de la tienda en celular: 6 íconos + menú se ven apretados; mover idioma y tema al menú ☰.
+
 ## 4. Fase 2 — Marca y legal (decidir con tu primo antes de pagar publicidad)
 
 | Opción | Riesgo | Comentario |

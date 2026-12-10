@@ -176,7 +176,7 @@ export default function Home() {
       <Hero events={activeEvents} />
 
       {/* Sección: Carousel de Productos Destacados */}
-      <section className="container" style={{ padding: '40px 0 6rem 0' }}>
+      <section className="container" style={{ paddingTop: '40px', paddingBottom: '6rem' }}>
         <div className="carousel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '3rem' }}>
           <div>
             <span style={{ color: 'var(--primary-text)', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.2em', fontSize: '0.85rem' }}>
@@ -304,25 +304,26 @@ export default function Home() {
       <section style={{ padding: '6rem 0', background: 'var(--bg-primary)' }}>
         <div className="container">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem', alignItems: 'center' }}>
-            <div style={{ position: 'relative', borderRadius: '24px', overflow: 'hidden', height: '600px' }}>
+            <div style={{ position: 'relative', borderRadius: '24px', overflow: 'hidden', height: 'clamp(420px, 70vw, 600px)' }}>
               <img 
                 src={featuredCollection.image_url ? getProductImage(null, featuredCollection.image_url) : FALLBACK_IMG} 
                 alt={featuredCollection.name}
                 loading="lazy"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '3rem' }}>
-                <span style={{ color: 'var(--primary-text)', fontWeight: '700', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-                  Colección Exclusiva
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 'clamp(1.5rem, 5vw, 3rem)' }}>
+                {/* Texto sobre foto: colores fijos, no dependen del tema */}
+                <span style={{ color: '#ffc820', fontWeight: '700', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                  {t('home_extended.exclusive_collection', 'Colección Exclusiva')}
                 </span>
-                <h3 style={{ fontSize: '2rem', fontWeight: '800', marginBottom: '1rem' }}>
+                <h3 style={{ fontSize: '2rem', fontWeight: '800', marginBottom: '1rem', color: '#ffffff' }}>
                   {featuredCollection.name}
                 </h3>
                 <Link to={`/shop?collection=${featuredCollection.slug}`} className="btn-primary" style={{ width: 'fit-content', padding: '0.8rem 2rem' }}>{t('home_extended.view_collection')}</Link>
               </div>
             </div>
-            <div style={{ padding: '2rem' }}>
-              <h2 style={{ fontSize: '3rem', fontWeight: '900', marginBottom: '1.5rem', lineHeight: '1.1' }}>
+            <div style={{ padding: 'clamp(0rem, 3vw, 2rem)' }}>
+              <h2 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: '900', marginBottom: '1.5rem', lineHeight: '1.1' }}>
                 {featuredCollection.description_long || t('home_extended.editorial_title')}
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '1.2rem', lineHeight: '1.8', marginBottom: '2rem' }}>
@@ -335,7 +336,7 @@ export default function Home() {
       )}
 
       {/* Sección: Preview del Catálogo Completo */}
-      <section className="container" style={{ padding: '6rem 0' }}>
+      <section className="container" style={{ paddingTop: '6rem', paddingBottom: '6rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
           <h2 style={{ fontSize: '2.5rem', fontWeight: '900' }}>{t('home_extended.catalog_title')}</h2>
           <Link to="/shop" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-text)', fontWeight: '700', textDecoration: 'none' }}>

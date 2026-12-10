@@ -10,6 +10,9 @@ import api from '../api/axiosConfig';
 // Valores por defecto mientras carga (coinciden con los del servidor)
 export const DEFAULT_PRICING = { shippingCost: 0, freeShippingThreshold: 0 };
 
+/** Monto en dólares con dos decimales y separador de miles: 1234.5 → "$1,234.50". */
+export const formatMoney = (n) => `$${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export function computeTotals(subtotal, config = DEFAULT_PRICING) {

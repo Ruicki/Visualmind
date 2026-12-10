@@ -3,7 +3,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 2.1 |
+| Versión | 2.2 |
 | Fecha | 2026-12-10 |
 | Estado | Para validación del dueño del producto |
 | Estándar de referencia | IEEE 830 / ISO/IEC/IEEE 29148 |
@@ -129,13 +129,15 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 |---|---|---|---|---|
 | RF-40 | `/admin` solo para rol `admin` (rol leído de la BD en cada petición) | Alta | ✅ | Cliente → 403 |
 | RF-41 | CRUD de productos con variantes por talla, fotos, ciclo de vida, prioridad, notas internas | Alta | ✅ | Fotos persisten en Neon; edición concurrente → 409 `STALE_PRODUCT` |
-| RF-42 | Categorías y colecciones | Alta | ✅ | Aparecen en los filtros |
+| RF-42 | Categorías y colecciones | Alta | ✅ | Aparecen en los filtros con su nombre ("Panamá"); el producto guarda el **slug** de la categoría; renombrar el slug mueve sus productos; el conteo por categoría es real |
 | RF-43 | Pedidos: estados `pending → paid → shipped → delivered`, cancelar desde pending/paid, historial en `order_events`, aviso de pedidos nuevos | Alta | ✅ | Cancelar devuelve stock y no se puede reabrir |
-| RF-44 | Dashboard: ventas cobradas, pendiente de cobro, pedidos, clientes | Media | ✅ | Ventas = paid/shipped/delivered |
+| RF-44 | Dashboard: ventas cobradas, pendiente de cobro, pedidos, clientes, gráfico, lo más vendido, últimos pedidos y stock bajo | Media | ✅ | Ventas = paid/shipped/delivered; gráfico de 7 o 30 días con los días sin venta en 0 y en hora de Panamá; clientes = cuentas + invitados distintos; últimos pedidos con el nombre del invitado; stock bajo por talla con `LOW_STOCK_THRESHOLD` (3) unidades o menos, solo productos visibles |
 | RF-45 | Reporte de ventas CSV por rango de fechas | Media | ✅ | Subtotal, envío y total por pedido |
 | RF-46 | Admin inicial desde `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Alta | ✅ | Sin contraseñas en el código |
 | RF-47 | **Cargar el catálogo inicial** en una BD vacía con un comando (`npm run db:seed`) | Alta | ✅ | Crea categorías, colecciones, la temporada de ejemplo, productos con tallas y destacados desde `catalogData.js` (el mismo del modo catálogo); stock 0 o `--stock N`; correrlo dos veces no duplica |
 | RF-48 | Costo unitario y margen por producto en el dashboard | Baja | ⬜ | Margen bruto mensual = ventas − costo de lo vendido |
+| RF-49 | **Panel usable en el celular** | Alta | ✅ | Menú lateral como cajón con botón ☰ por debajo de 960 px; tarjetas y rejillas se apilan; tablas con scroll propio; modales a pantalla completa por debajo de 600 px; botones de editar/borrar visibles en pantallas táctiles |
+| RF-49b | Navegación coherente del panel | Media | ✅ | Cinco secciones (Dashboard, Catálogo, Eventos, Pedidos, Ajustes) y la cabecera muestra la sección abierta; las rutas viejas (`/admin/campaigns`, `/admin/categories`, `/admin/collections`, `/admin/featured-products`) redirigen a su sección; la pestaña del catálogo vive en la URL (`?seccion=`) |
 
 ### 3.6 Modo catálogo y experiencia
 | ID | Requisito | Prio. | Estado | Criterios de aceptación |
@@ -157,11 +159,12 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RNF-04 | Durabilidad | Productos, pedidos, usuarios e imágenes viven en Neon, no en el disco del servidor | ✅ |
 | RNF-05 | Coherencia | El modo catálogo muestra los mismos productos y precios que la tienda real | 🟡 mismo origen de datos (`catalogData.js`); los cambios hechos en el admin aún no llegan al modo catálogo |
 | RNF-14 | Portabilidad | El backend corre igual en una PC (túnel) o en Render; mover el backend no exige migrar datos (BD en Neon) | ✅ |
+| RNF-15 | Diseño adaptable | Tienda y panel sin scroll horizontal entre 360 y 1440 px; margen lateral mínimo de 16 px en móvil; textos sobre fotos en colores fijos (legibles en tema claro y oscuro) | ✅ |
 | RNF-06 | Seguridad — credenciales | bcrypt; `JWT_SECRET` ≥ 32 caracteres obligatorio; `token_version` invalida sesiones; contraseña de admin nueva en cada despliegue nuevo | ✅ código / ⬜ rotación |
 | RNF-07 | Seguridad — red | CORS por `ALLOWED_ORIGINS`, `helmet`, cabeceras en `vercel.json`, HTTPS, SSL a Neon | ✅ |
 | RNF-08 | Seguridad — abuso | Rate limit: login 10 fallos/15 min, registro 5/h, boletín 5/h, invitados 5 pedidos/h | ✅ |
 | RNF-09 | Seguridad — archivos | Solo JPEG/PNG/WebP verificados por firma | ✅ |
-| RNF-10 | Mantenibilidad | Lint sin errores; tests Vitest + fast-check; `AGENTS.md` al día | ✅ |
+| RNF-10 | Mantenibilidad | Lint sin errores; tests Vitest + fast-check; `AGENTS.md` al día; estilos del panel en un solo archivo (`admin.css`) y cabecera común (`AdminPageHeader`) | ✅ |
 | RNF-11 | Observabilidad | `/api/health` con prueba de BD; logs en Render | ✅ |
 | RNF-12 | Respaldo | Exportación mensual de la BD (`pg_dump`) a un lugar externo | ⬜ |
 | RNF-13 | Legal | Páginas legales publicadas; publicidad paga solo con diseños propios o licenciados | 🟡 |
@@ -207,7 +210,7 @@ users ─┬─< orders ─< order_events          products ─< product_variant
        └─< password_resets                    └─< featured_product_slots
 categories · newsletter_subscribers · uploaded_files (ruta → bytes) · coupons, stock_logs, order_items (creadas, sin uso)
 ```
-`orders` guarda los artículos (JSONB), subtotal, envío, total, método de pago, datos de envío y si es de invitado. `products.stock` = suma de sus variantes. Detalle en `backend/schema.sql`.
+`orders` guarda los artículos (JSONB), subtotal, envío, total, método de pago, datos de envío y si es de invitado. `products.stock` = suma de sus variantes. `products.category` guarda el slug de `categories` (el esquema convierte los nombres viejos al arrancar) y `products.sub_category` la franquicia (Jujutsu Kaisen, One Piece…). Detalle en `backend/schema.sql`.
 
 ---
 
@@ -250,3 +253,4 @@ categories · newsletter_subscribers · uploaded_files (ruta → bytes) · coupo
 | 1.0 | 2026-09-23 | Primera versión (rama sin fusionar; superada por v2.0) |
 | 2.0 | 2026-12-10 | Actualizado al estado de `main` (PR #1–#3: pago manual, invitado, stock en servidor, reportes, modo catálogo). Nuevos RF-05, RF-47, RF-51, RF-52, RNF-03, RNF-05, RNF-12 a partir del diagnóstico de la web en vivo |
 | 2.1 | 2026-12-10 | Pedido del dueño: backend en una PC mientras tanto (R-08, RNF-14, RS-09, RS-10) y venta solo por WhatsApp (RF-24, RF-24b); tarjetas/Yappy integrados pasan a RF-24c. RF-47 implementado |
+| 2.2 | 2026-12-10 | Pedido del dueño: mejorar el panel, corregir incongruencias, "rescalar" (adaptar a celular) y refactorizar. Nuevos RF-49, RF-49b y RNF-15; RF-42 y RF-44 precisados. Auditoría en `PLAN-DE-MEJORA.md` §3b |

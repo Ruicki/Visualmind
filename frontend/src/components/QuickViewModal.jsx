@@ -9,6 +9,7 @@ import { X, ShoppingBag, Check } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getProductImage, assetUrl } from '../utils/imageUtils';
+import { useCategories } from '../utils/categories';
 
 /**
  * QuickViewModal
@@ -20,6 +21,7 @@ import { getProductImage, assetUrl } from '../utils/imageUtils';
  */
 export default function QuickViewModal({ product, isOpen, onClose }) {
   const { t } = useLanguage();
+  const { labelFor } = useCategories();
   const { addToCart } = useCart();
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState(null);
@@ -108,7 +110,7 @@ export default function QuickViewModal({ product, isOpen, onClose }) {
           </div>
 
           <div className="quickview-info">
-            <span className="product-category-tag">{product.category}</span>
+            <span className="product-category-tag">{labelFor(product.category)}</span>
             <h2 className="quickview-title">{product.title}</h2>
             
             <div className="quickview-price-container">

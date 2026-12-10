@@ -294,3 +294,10 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   email         VARCHAR(255) UNIQUE NOT NULL,
   subscribed_at TIMESTAMP DEFAULT NOW()
 );
+
+-- products.category guarda el slug de la categoría. Datos viejos guardaban el nombre
+-- ("Anime" en vez de "anime"): se normalizan aquí (idempotente, no toca los que ya están bien).
+UPDATE products p SET category = c.slug
+FROM categories c
+WHERE p.category IS DISTINCT FROM c.slug
+  AND LOWER(p.category) = LOWER(c.name);

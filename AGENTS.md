@@ -36,7 +36,7 @@ visualmind/
 ├── backend/                  # Express API (:5000)
 │   ├── src/server.js         # Entrypoint — monta rutas, init DB, health check
 │   ├── src/config/db.js      # Pool PostgreSQL con reintentos (5 intentos, 3s delay)
-│   ├── routes/               # 9 routers (auth, products, orders, admin, campaigns, etc.)
+│   ├── routes/               # 11 routers (auth, products, orders, admin, campaigns, categories, etc.)
 │   ├── controllers/          # Lógica por recurso
 │   ├── middleware/            # authMiddleware (JWT), uploadMiddleware (multer)
 │   ├── services/             # orderPricing (precios), orderExpiry (stock y vencimiento de pedidos),
@@ -49,7 +49,7 @@ visualmind/
 │   ├── vite.config.js        # Proxy /api → :5000, /uploads → :5000
 │   ├── src/main.jsx          # Entrypoint — React 19 StrictMode
 │   ├── src/App.jsx           # Router + providers (Theme → Auth → Wishlist → Cart)
-│   ├── src/pages/            # 15 públicas + 7 admin (bajo /admin)
+│   ├── src/pages/            # públicas + admin (bajo /admin: layout, 5 secciones, admin.css, AdminPageHeader)
 │   ├── src/components/       # Navbar, Footer, Cart (drawer), Hero, etc.
 │   ├── src/context/          # 5 contextos (Auth, Cart, Wishlist, Theme, Language)
 │   └── src/api/axiosConfig.js  # Axios instance con JWT interceptor
@@ -72,6 +72,8 @@ visualmind/
 - **Compra como invitado**: `POST /api/orders` usa `optionalAuth`; sin sesión el pedido queda con `user_id` NULL, exige email válido y el tope de pendientes se cuenta por teléfono/email. Límite de 5 pedidos/hora por IP para invitados.
 - **Recuperar contraseña (sin correo)**: el admin genera en Ajustes un enlace de un solo uso (24 h, `POST /api/auth/reset-link`, se guarda solo el hash en `password_resets`) y lo envía por WhatsApp; el cliente lo usa en `/reset-password` (`POST /api/auth/reset-password`), lo que sube `token_version` y cierra sus sesiones.
 - **Compartir y catálogo**: `GET /share/p/:id` (fuera de `/api`) devuelve metadatos Open Graph del producto y redirige a la ficha; `GET /api/feeds/catalog.csv` es el feed para Meta Commerce/Google Merchant (`services/storefront.js`). El píxel de Meta (`frontend/src/utils/analytics.js`) solo se activa con `VITE_META_PIXEL_ID`.
+- **Panel de admin**: cinco secciones (`/admin`, `/admin/products`, `/admin/events`, `/admin/orders`, `/admin/settings`); el catálogo tiene pestañas en la URL (`/admin/products?seccion=categories|collections|featured`) y las rutas viejas (`/admin/campaigns`, `/admin/categories`…) redirigen ahí (`App.jsx`). Estilos compartidos en `pages/admin/admin.css` (no añadir bloques `<style>` dentro de las páginas) y título de cada página con `AdminPageHeader`. Por debajo de 960 px el menú es un cajón. El dashboard (`GET /api/admin/stats?days=7|30`) cuenta clientes = cuentas + invitados distintos y lista stock bajo por talla (`LOW_STOCK_THRESHOLD`, 3); los días del gráfico van en la hora de `STORE_TIMEZONE` (America/Panama). Si cambias estas reglas, replícalas en `mockBackend.js`.
+- **Categorías**: `products.category` guarda el **slug** de la tabla `categories` (`anime`, `panama`); el nombre visible ("Panamá") se resuelve con `utils/categories.js` (`useCategories`, `categoryLabel`, comparación tolerante con `categoryKey`). `schema.sql` convierte al arrancar los productos viejos que guardaban el nombre, y renombrar el slug de una categoría mueve sus productos. `products.sub_category` es la franquicia (Jujutsu Kaisen, One Piece…).
 - **Admin del negocio**: `GET /api/admin/reports/sales.csv?from&to` (ventas cobradas) y `/api/admin/reports/newsletter.csv`. Campañas: `/api/campaigns` es la lista pública (solo activas); el admin usa `/api/campaigns/admin`.
 - **Tema y colores**: la tienda abre en tema claro (el usuario puede cambiar a oscuro); el panel de admin fuerza `data-theme="dark"`. El acento es el mostaza del logo (`--primary: #ffc820`). Usa siempre tokens: `--text-primary`/`--text-secondary` para texto, `--primary-text` cuando el acento es texto (mostaza oscuro en claro), `--on-primary` para texto sobre botones mostaza y `rgba(var(--tint), a)` para fondos/bordes translúcidos. Nunca `color: 'white'` salvo sobre fotos o fondos de color fijo.
 - **i18n**: `LanguageContext` maneja español/inglés. `t(clave, respaldo?)` devuelve el respaldo (o la clave) si falta la traducción; añade toda clave nueva en `es` y `en`.
@@ -97,6 +99,7 @@ ADMIN_EMAIL=/ADMIN_PASSWORD=   # obligatorio en despliegues
 SHIPPING_COST=0 / FREE_SHIPPING_THRESHOLD=0                    # opcionales
 PENDING_ORDER_HOURS=48 / MAX_PENDING_ORDERS=3                   # opcionales
 TRUST_PROXY=1                                                   # opcional
+LOW_STOCK_THRESHOLD=3 / STORE_TIMEZONE=America/Panama           # opcionales (dashboard)
 FRONTEND_URL / API_PUBLIC_URL                                   # opcionales: URLs públicas para enlaces y vistas previas
 ```
 
@@ -114,7 +117,7 @@ VITE_META_PIXEL_ID                      # opcional: píxel de Meta
 `cd frontend && npm run build:demo` (modo Vite `demo`, variables en `frontend/.env.demo`) genera `dist-demo/`: la tienda completa con un servidor simulado en el navegador (`src/demo/mockBackend.js`, datos en localStorage, `HashRouter`, base relativa). Sirve para probar flujos sin desplegar. Si cambias reglas del backend (precios, estados, stock), replícalas en `mockBackend.js`. El catálogo simulado usa las fotos reales de `public/Post`.
 
 ## Modo catálogo (sitio publicado sin backend)
-En el build de producción, `main.jsx` consulta `GET /health` (4 s máx.) antes de montar la app. Si el backend no responde, carga `mockBackend.js` con `{ catalog: true }` (import dinámico, chunk aparte) y activa `utils/catalogMode.js`: la tienda muestra el catálogo integrado (sin cuentas, panel ni boletín: responden 503) y el pedido como invitado termina en un mensaje de WhatsApp con todo el detalle (`OrderSuccess.jsx`). Datos en localStorage (`visualmind-catalog-v2`). Con el backend arriba todo funciona como siempre.
+En el build de producción, `main.jsx` consulta `GET /health` (4 s máx.) antes de montar la app. Si el backend no responde, carga `mockBackend.js` con `{ catalog: true }` (import dinámico, chunk aparte) y activa `utils/catalogMode.js`: la tienda muestra el catálogo integrado (sin cuentas, panel ni boletín: responden 503) y el pedido como invitado termina en un mensaje de WhatsApp con todo el detalle (`OrderSuccess.jsx`). Datos en localStorage (`visualmind-catalog-v3`). Con el backend arriba todo funciona como siempre.
 - Las imágenes del frontend (`/Post/...`, logo, placeholders) se sirven desde el propio sitio con `assetUrl`/`getProductImage`; solo `/uploads/...` va al backend.
 
 ## Notas de testing

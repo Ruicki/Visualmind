@@ -3,6 +3,7 @@ import api from '../../api/axiosConfig';
 import { Eye, Loader, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { ORDER_STATUSES, ORDER_TRANSITIONS, getPaymentMethod } from '../../config/storeConfig';
+import { formatMoney } from '../../utils/pricing';
 import { downloadFromApi } from '../../api/download';
 import { getProductImage, assetUrl } from '../../utils/imageUtils';
 
@@ -13,7 +14,7 @@ const parseJson = (value, fallback) => {
     try { return JSON.parse(value); } catch { return fallback; }
 };
 
-const money = (n) => `$${(parseFloat(n) || 0).toFixed(2)}`;
+const money = formatMoney;
 
 /**
  * @component AdminOrders
@@ -141,7 +142,7 @@ export default function AdminOrders() {
     return (
         <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', marginBottom: '1.5rem' }}>
-                <h2 style={{ fontSize: '1.8rem', fontWeight: '800', margin: 0 }}>{t('admin.orders') || 'Pedidos'}</h2>
+                <h2 className="admin-page-title">{t('admin.orders', 'Pedidos')}</h2>
                 {/* Exportar ventas cobradas para llevar la contabilidad */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.5rem', fontSize: '0.8rem' }}>
                     <label style={{ display: 'grid', gap: '0.2rem', color: 'var(--text-secondary)' }}>Desde
@@ -164,7 +165,7 @@ export default function AdminOrders() {
                     <button
                         key={value}
                         onClick={() => setFilter(value)}
-                        style={{ padding: '0.45rem 1rem', borderRadius: '100px', fontSize: '0.8rem', cursor: 'pointer', border: '1px solid var(--border-light)', background: filter === value ? 'var(--primary)' : 'var(--bg-secondary)', color: filter === value ? 'white' : 'var(--text-primary)' }}
+                        style={{ padding: '0.45rem 1rem', borderRadius: '100px', fontSize: '0.8rem', cursor: 'pointer', border: '1px solid var(--border-light)', background: filter === value ? 'var(--primary)' : 'var(--bg-secondary)', color: filter === value ? 'var(--on-primary)' : 'var(--text-primary)', fontWeight: filter === value ? 700 : 500 }}
                     >
                         {label}
                     </button>
