@@ -51,9 +51,11 @@ visualmind/
 │   ├── src/components/       # Navbar, Footer, Cart (drawer), Hero, etc.
 │   ├── src/context/          # 5 contextos (Auth, Cart, Wishlist, Theme, Language)
 │   └── src/api/axiosConfig.js  # Axios instance con JWT interceptor
-├── DEPLOY.md                 # Guía de deploy Railway + Vercel
+├── render.yaml               # Blueprint de Render (backend gratis)
+├── DEPLOY.md                 # Guía de deploy (Render + Neon gratis, o Railway) + Vercel
 ├── DEV.bat                   # Lanzador local (Windows)
-└── .specs/                   # Requisitos y plan de tareas
+├── CLAUDE.md                 # Regla: SRS antes de programar funcionalidades grandes
+└── .specs/                   # SRS-Visualmind.md (requisitos) y PLAN-DE-MEJORA.md (plan por fases)
 ```
 
 ## Convenciones importantes

@@ -46,8 +46,12 @@ El servicio ya está configurado: rama `main`, Root Directory `/backend`, builde
 
 ## Opción B — Render + Neon (gratis, recomendado ahora)
 
-1. **Neon** (neon.com): crea un proyecto y copia la *connection string* (`postgresql://...sslmode=require`).
-2. **Render** (render.com) → New → **Web Service** → conecta este repo:
+Paso a paso detallado (con pruebas y monitor anti-sueño): `.specs/PLAN-DE-MEJORA.md`, Fase 0.
+
+1. **Neon** (neon.com): crea un proyecto (región AWS US East 1) y copia la cadena **Pooled connection** (`postgresql://...sslmode=require`).
+2. **Render** (render.com) → New → **Blueprint** → elige este repo: `render.yaml` crea el servicio
+   `visualmind-api` (Free, Virginia, `backend/`, health check `/api/health`) y genera `JWT_SECRET`;
+   solo pide las variables del paso 3. *Sin Blueprint:* New → **Web Service** → conecta este repo:
    - Root Directory: `backend`
    - Build Command: `npm ci`
    - Start Command: `node src/server.js`
@@ -57,8 +61,12 @@ El servicio ya está configurado: rama `main`, Root Directory `/backend`, builde
    - `JWT_SECRET` = cadena aleatoria de 32+ caracteres (p. ej. `openssl rand -hex 32`). **Sin ella el servidor no arranca.**
    - `NODE_ENV` = `production`
    - `ADMIN_PASSWORD` = contraseña fuerte (admin `visualmind@admin.com`, o el email de `ADMIN_EMAIL`)
-   - `ALLOWED_ORIGINS` = URL de Vercel (p. ej. `https://tu-tienda.vercel.app`)
+   - `ALLOWED_ORIGINS` = URL de Vercel (p. ej. `https://visualmind-one.vercel.app`)
+   - `FRONTEND_URL` = la misma URL de Vercel
 4. Comprueba `https://<tu-servicio>.onrender.com/api/health` (la 1ª vez puede tardar ~1 min en despertar).
+5. Render gratis se duerme a los 15 min y la tienda espera solo 4 s antes de pasar a modo catálogo:
+   crea un monitor gratis (cron-job.org o UptimeRobot) que abra `/api/health` cada 10 min.
+6. Base de datos nueva = tienda vacía: crea los productos desde `/admin/products`.
 
 ---
 
