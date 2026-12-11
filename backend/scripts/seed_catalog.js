@@ -17,18 +17,9 @@ import { initializeDatabase } from '../src/config/initDb.js';
 import {
   CATALOG_CAMPAIGN, CATALOG_CATEGORIES, CATALOG_COLLECTIONS, CATALOG_DESCRIPTION, CATALOG_PRODUCTS, CATALOG_SIZES
 } from '../../frontend/src/demo/catalogData.js';
+import { parseSeedArgs } from './seedArgs.js';
 
 dotenv.config({ override: false });
-
-/** Lee `--stock N` y `--sin-campana` de la línea de comandos. */
-function parseArgs(argv) {
-  const i = argv.indexOf('--stock');
-  const stock = i >= 0 ? Number(argv[i + 1]) : 0;
-  if (!Number.isInteger(stock) || stock < 0 || stock > 1000) {
-    throw new Error('--stock debe ser un número entero entre 0 y 1000');
-  }
-  return { stock, withCampaign: !argv.includes('--sin-campana') };
-}
 
 async function seed({ stock, withCampaign }) {
   const client = await pool.connect();
@@ -121,7 +112,7 @@ async function seed({ stock, withCampaign }) {
 }
 
 async function main() {
-  const options = parseArgs(process.argv.slice(2));
+  const options = parseSeedArgs(process.argv.slice(2));
   // Asegura las tablas (y el admin, si ADMIN_PASSWORD está definido) antes de cargar datos
   await initializeDatabase(pool);
   const s = await seed(options);
