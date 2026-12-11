@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { Mail, Lock, User, ArrowRight, Loader } from 'lucide-react';
 import { whatsappLink } from '../config/storeConfig';
+import { useCatalogStatus } from '../utils/catalogMode';
 
 /**
  * @component Login
@@ -16,6 +17,7 @@ export default function Login() {
     const { t } = useLanguage();
     const navigate = useNavigate();
     const location = useLocation();
+    const catalogStatus = useCatalogStatus();
 
     // Lógica de redirección: si el usuario venía de una ruta protegida, vuelve ahí post-login.
     const redirectTo = location.state?.from || '/';
@@ -104,7 +106,7 @@ export default function Login() {
                 {contextMsg && (
                     <div style={{
                         background: 'rgba(var(--primary-rgb), 0.1)',
-                        color: '#60a5fa',
+                        color: 'var(--primary-text)',
                         padding: '1rem',
                         borderRadius: '12px',
                         marginBottom: '1rem',
@@ -113,6 +115,22 @@ export default function Login() {
                         border: '1px solid rgba(var(--primary-rgb), 0.2)'
                     }}>
                         {contextMsg}
+                    </div>
+                )}
+
+                {/* Sin backend (modo catálogo) las cuentas no funcionan: se explica en vez de fallar */}
+                {catalogStatus !== 'off' && (
+                    <div className="notice-box" role="status" style={{ marginBottom: '1.5rem', position: 'relative' }}>
+                        <span>
+                            {catalogStatus === 'online'
+                                ? t('auth.catalog_online', 'El servidor ya respondió. Actualiza la página para iniciar sesión.')
+                                : t('auth.catalog_unavailable', 'Las cuentas no están disponibles ahora mismo.')}
+                        </span>
+                        {catalogStatus === 'online' && (
+                            <button type="button" className="notice-box-action" onClick={() => window.location.reload()}>
+                                {t('catalog_mode.reload', 'Actualizar')}
+                            </button>
+                        )}
                     </div>
                 )}
 

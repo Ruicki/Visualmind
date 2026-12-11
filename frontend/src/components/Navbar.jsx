@@ -36,8 +36,9 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   
-  /** Ref para el contenedor del nav (usado para detectar clics fuera en mobile) */
+  /** Refs del nav y del menú móvil (el menú se renderiza fuera del nav) para detectar clics fuera */
   const navRef = useRef(null);
+  const menuRef = useRef(null);
 
   /**
    * Efecto: Monitoreo del scroll para cambiar el estilo del navbar (glassmorphism).
@@ -54,9 +55,8 @@ export default function Navbar() {
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const handleClickOutside = (e) => {
-      if (navRef.current && !navRef.current.contains(e.target)) {
-        setMobileMenuOpen(false);
-      }
+      const inside = navRef.current?.contains(e.target) || menuRef.current?.contains(e.target);
+      if (!inside) setMobileMenuOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -130,18 +130,18 @@ export default function Navbar() {
               <Search size={20} />
             </button>
 
-            {/* Selector de Tema (Oscuro/Claro) */}
-            <ThemeToggle />
-
-            {/* Selector de Idioma (ES/EN) */}
-            <button
-              className="navbar-lang-btn"
-              onClick={toggleLanguage}
-              aria-label="Cambiar idioma"
-            >
-              <Globe size={14} />
-              <span className="lang-label">{language.toUpperCase()}</span>
-            </button>
+            {/* Tema (claro/oscuro) e idioma (ES/EN); en el celular están en el menú ☰ */}
+            <div className="navbar-prefs">
+              <ThemeToggle />
+              <button
+                className="navbar-lang-btn"
+                onClick={toggleLanguage}
+                aria-label="Cambiar idioma"
+              >
+                <Globe size={14} />
+                <span className="lang-label">{language.toUpperCase()}</span>
+              </button>
+            </div>
 
             {/* Usuario / Autenticación / Admin */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -222,7 +222,7 @@ export default function Navbar() {
       </nav>
 
       {/* Menú Mobile Desplegable */}
-      <div className={`navbar-mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
+      <div ref={menuRef} className={`navbar-mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
         {navLinks.map(link => (
           <Link
             key={link.path}
@@ -233,6 +233,13 @@ export default function Navbar() {
             {link.label}
           </Link>
         ))}
+        <div className="navbar-mobile-prefs">
+          <ThemeToggle />
+          <button className="navbar-lang-btn" onClick={toggleLanguage} aria-label="Cambiar idioma">
+            <Globe size={14} />
+            <span>{language === 'es' ? 'English' : 'Español'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Modal de Búsqueda Global */}

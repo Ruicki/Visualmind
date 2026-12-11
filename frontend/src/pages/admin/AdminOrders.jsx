@@ -6,6 +6,7 @@ import { ORDER_STATUSES, ORDER_TRANSITIONS, getPaymentMethod } from '../../confi
 import { formatMoney } from '../../utils/pricing';
 import { downloadFromApi } from '../../api/download';
 import { getProductImage, assetUrl } from '../../utils/imageUtils';
+import AdminPageHeader from './AdminPageHeader';
 
 /** Los pedidos antiguos pueden traer items/shipping como string JSON. */
 const parseJson = (value, fallback) => {
@@ -99,8 +100,6 @@ export default function AdminOrders() {
     const visibleOrders = filter === 'all' ? orders : orders.filter(o => o.status === filter);
     const countBy = (status) => orders.filter(o => o.status === status).length;
 
-    const thStyle = { padding: '1.2rem', color: 'var(--text-secondary)', fontSize: '0.85rem', textTransform: 'uppercase' };
-
     const renderStatusSelect = (order) => {
         const status = ORDER_STATUSES[order.status] || { color: 'var(--text-primary)' };
         const next = ORDER_TRANSITIONS[order.status] || [];
@@ -113,15 +112,8 @@ export default function AdminOrders() {
                 title={locked ? 'Este pedido ya está cerrado' : 'Cambiar estado'}
                 onChange={(e) => updateStatus(order.id, e.target.value)}
                 aria-label="Estado del pedido"
-                style={{
-                    background: 'var(--bg-primary)',
-                    color: status.color,
-                    padding: '0.3rem 0.8rem',
-                    borderRadius: '100px',
-                    fontSize: '0.8rem',
-                    border: `1px solid ${status.color}`,
-                    cursor: locked ? 'not-allowed' : 'pointer'
-                }}
+                className="order-status-select"
+                style={{ color: status.color, borderColor: status.color }}
             >
                 {options.map((value) => (
                     <option key={value} value={value}>{ORDER_STATUSES[value]?.label || value}</option>
@@ -139,85 +131,121 @@ export default function AdminOrders() {
     // Números locales de Panamá (8 dígitos) → prefijo 507 para WhatsApp
     const waPhone = phoneDigits.length === 8 ? `507${phoneDigits}` : phoneDigits;
 
+    const orderCode = (order) => `#${order.id.slice(0, 8).toUpperCase()}`;
+    const orderDate = (order) => new Date(order.created_at).toLocaleDateString();
+    const filters = [['all', `Todos (${orders.length})`], ...Object.entries(ORDER_STATUSES).map(([k, v]) => [k, `${v.label} (${countBy(k)})`])];
+
     return (
         <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', marginBottom: '1.5rem' }}>
-                <h2 className="admin-page-title">{t('admin.orders', 'Pedidos')}</h2>
+            <AdminPageHeader
+                title={t('admin.orders', 'Pedidos')}
+                subtitle="Cobro manual: pendiente → pagado → enviado → entregado."
+            >
                 {/* Exportar ventas cobradas para llevar la contabilidad */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.5rem', fontSize: '0.8rem' }}>
-                    <label style={{ display: 'grid', gap: '0.2rem', color: 'var(--text-secondary)' }}>Desde
-                        <input type="date" value={range.from} max={range.to} onChange={e => setRange(r => ({ ...r, from: e.target.value }))}
-                            style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', borderRadius: '8px', padding: '0.4rem' }} />
+                <div className="admin-export">
+                    <label>Desde
+                        <input type="date" value={range.from} max={range.to} onChange={e => setRange(r => ({ ...r, from: e.target.value }))} />
                     </label>
-                    <label style={{ display: 'grid', gap: '0.2rem', color: 'var(--text-secondary)' }}>Hasta
-                        <input type="date" value={range.to} min={range.from} onChange={e => setRange(r => ({ ...r, to: e.target.value }))}
-                            style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', borderRadius: '8px', padding: '0.4rem' }} />
+                    <label>Hasta
+                        <input type="date" value={range.to} min={range.from} onChange={e => setRange(r => ({ ...r, to: e.target.value }))} />
                     </label>
-                    <button onClick={exportSales} disabled={exporting} className="btn-primary" style={{ padding: '0.55rem 1rem', borderRadius: '8px', fontSize: '0.8rem' }}>
+                    <button type="button" onClick={exportSales} disabled={exporting} className="btn-primary">
                         {exporting ? 'Exportando…' : 'Exportar ventas (CSV)'}
                     </button>
                 </div>
-            </div>
+            </AdminPageHeader>
 
             {/* Filtros por estado */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
-                {[['all', `Todos (${orders.length})`], ...Object.entries(ORDER_STATUSES).map(([k, v]) => [k, `${v.label} (${countBy(k)})`])].map(([value, label]) => (
+            <div className="admin-chips" role="group" aria-label="Filtrar por estado">
+                {filters.map(([value, label]) => (
                     <button
                         key={value}
+                        type="button"
+                        aria-pressed={filter === value}
                         onClick={() => setFilter(value)}
-                        style={{ padding: '0.45rem 1rem', borderRadius: '100px', fontSize: '0.8rem', cursor: 'pointer', border: '1px solid var(--border-light)', background: filter === value ? 'var(--primary)' : 'var(--bg-secondary)', color: filter === value ? 'var(--on-primary)' : 'var(--text-primary)', fontWeight: filter === value ? 700 : 500 }}
+                        className={`admin-chip${filter === value ? ' active' : ''}`}
                     >
                         {label}
                     </button>
                 ))}
             </div>
 
-            {error && <div role="alert" style={{ color: '#ef4444', marginBottom: '1rem' }}>{error}</div>}
+            {error && <p role="alert" className="admin-form-error admin-form-error-box">{error}</p>}
 
-            <div style={{ background: 'var(--bg-secondary)', borderRadius: '24px', overflowX: 'auto', border: '1px solid var(--border-light)' }}>
+            <div className="admin-card admin-card-flush">
                 {loading ? (
-                    <div style={{ padding: '3rem', textAlign: 'center' }}><Loader className="spin" /></div>
+                    <div className="admin-empty"><Loader className="spin" /></div>
                 ) : visibleOrders.length === 0 ? (
-                    <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                    <div className="admin-empty">
                         No hay pedidos {filter !== 'all' ? 'con este estado' : 'registrados'}.
                     </div>
                 ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
-                        <thead style={{ background: 'rgba(255,255,255,0.02)' }}>
-                            <tr style={{ textAlign: 'left' }}>
-                                <th style={thStyle}>{t('admin.table_id') || 'ID'}</th>
-                                <th style={thStyle}>{t('admin.table_customer') || 'Cliente'}</th>
-                                <th style={thStyle}>{t('admin.table_date') || 'Fecha'}</th>
-                                <th style={thStyle}>Pago</th>
-                                <th style={thStyle}>{t('admin.table_total') || 'Total'}</th>
-                                <th style={thStyle}>{t('admin.table_status') || 'Estado'}</th>
-                                <th style={{ ...thStyle, textAlign: 'right' }}>{t('admin.table_action') || 'Acción'}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                    <>
+                        <div className="admin-table-wrap admin-desktop-only">
+                            <table className="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>{t('admin.table_id', 'ID')}</th>
+                                        <th>{t('admin.table_customer', 'Cliente')}</th>
+                                        <th>{t('admin.table_date', 'Fecha')}</th>
+                                        <th>Pago</th>
+                                        <th>{t('admin.table_total', 'Total')}</th>
+                                        <th>{t('admin.table_status', 'Estado')}</th>
+                                        <th className="admin-th-right">{t('admin.table_action', 'Acción')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {visibleOrders.map(order => {
+                                        const shipping = parseJson(order.shipping_details, {});
+                                        return (
+                                            <tr key={order.id} className="table-row-hover">
+                                                <td className="order-code">{orderCode(order)}</td>
+                                                <td>
+                                                    <div>{shipping.name || order.user_email}</div>
+                                                    <div className="admin-muted admin-small">{shipping.phone || order.user_email}</div>
+                                                </td>
+                                                <td className="admin-muted admin-nowrap">{orderDate(order)}</td>
+                                                <td className="admin-small">{getPaymentMethod(order.payment_method)?.label || '—'}</td>
+                                                <td className="admin-nowrap"><strong>{money(order.total)}</strong></td>
+                                                <td>{renderStatusSelect(order)}</td>
+                                                <td className="admin-th-right">
+                                                    <button type="button" onClick={() => setSelectedOrder(order)} aria-label={`Ver pedido ${orderCode(order)}`} className="order-view-btn">
+                                                        <Eye size={16} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <ul className="admin-mobile-cards">
                             {visibleOrders.map(order => {
                                 const shipping = parseJson(order.shipping_details, {});
                                 return (
-                                    <tr key={order.id} style={{ borderTop: '1px solid var(--border-light)' }}>
-                                        <td style={{ padding: '1rem 1.2rem', color: 'var(--primary)', fontWeight: 'bold' }}>#{order.id.slice(0, 8).toUpperCase()}</td>
-                                        <td style={{ padding: '1rem 1.2rem' }}>
-                                            <div>{shipping.name || order.user_email}</div>
-                                            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{shipping.phone || order.user_email}</div>
-                                        </td>
-                                        <td style={{ padding: '1rem 1.2rem', color: 'var(--text-secondary)' }}>{new Date(order.created_at).toLocaleDateString()}</td>
-                                        <td style={{ padding: '1rem 1.2rem', fontSize: '0.85rem' }}>{getPaymentMethod(order.payment_method)?.label || '—'}</td>
-                                        <td style={{ padding: '1rem 1.2rem', fontWeight: 'bold' }}>{money(order.total)}</td>
-                                        <td style={{ padding: '1rem 1.2rem' }}>{renderStatusSelect(order)}</td>
-                                        <td style={{ padding: '1rem 1.2rem', textAlign: 'right' }}>
-                                            <button onClick={() => setSelectedOrder(order)} aria-label="Ver detalle" style={{ background: 'none', border: '1px solid var(--border-light)', color: 'var(--text-primary)', width: '35px', height: '35px', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                <Eye size={16} />
-                                            </button>
-                                        </td>
-                                    </tr>
+                                    <li key={order.id} className="admin-mobile-card">
+                                        <div className="admin-mobile-card-body">
+                                            <span className="admin-mobile-card-row">
+                                                <span className="order-code">{orderCode(order)}</span>
+                                                <span className="admin-muted">{orderDate(order)}</span>
+                                            </span>
+                                            <strong className="admin-mobile-card-title">{shipping.name || order.user_email}</strong>
+                                            <span className="admin-muted">{shipping.phone || order.user_email}</span>
+                                            <span className="admin-mobile-card-row">
+                                                <strong>{money(order.total)}</strong>
+                                                <span className="admin-muted">{getPaymentMethod(order.payment_method)?.label || '—'}</span>
+                                            </span>
+                                            <span className="admin-mobile-card-row">{renderStatusSelect(order)}</span>
+                                        </div>
+                                        <button type="button" onClick={() => setSelectedOrder(order)} aria-label={`Ver pedido ${orderCode(order)}`} className="order-view-btn">
+                                            <Eye size={16} />
+                                        </button>
+                                    </li>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </ul>
+                    </>
                 )}
             </div>
 

@@ -157,7 +157,7 @@ const syncStock = (p) => {
     p.updated_at = now();
 };
 const withVariants = (p) => ({ ...p, variants: variantsOf(p.id) });
-const publicProduct = (p) => { const { admin_notes: _omit, ...rest } = withVariants(p); return rest; };
+const publicProduct = (p) => { const { admin_notes: _omit, exclude_from_feed: _feed, ...rest } = withVariants(p); return rest; };
 const toBool = (v) => v === true || v === 'true';
 
 async function readBody(config) {
@@ -259,7 +259,7 @@ function applyProduct(p, body) {
         lifecycle_state: body.lifecycle_state || 'Published', priority: parseInt(body.priority) || 0,
         campaign_id: body.campaign_id || null, collection_id: body.collection_id || null,
         layout_preference: body.layout_preference || 'standard', admin_notes: body.admin_notes || '',
-        tags: body.tags || '', show_on_home: toBool(body.show_on_home), updated_at: now()
+        tags: body.tags || '', show_on_home: toBool(body.show_on_home), exclude_from_feed: toBool(body.exclude_from_feed), updated_at: now()
     });
     if (body.image) p.image_url = body.image; else if (body.image_url) p.image_url = body.image_url;
     if (body.hover_image) p.hover_image_url = body.hover_image; else if (body.hover_image_url) p.hover_image_url = body.hover_image_url;

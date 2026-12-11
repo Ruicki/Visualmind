@@ -15,7 +15,7 @@ export default function Cart() {
     // Hooks de Estado Global y Navegación
     // cartItems: productos en el carrito (persistencia en localStorage vía context)
     // getCartTotal/Count: utilidades para cálculos en tiempo real
-    const { cartItems, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, getCartTotal, getCartCount } = useCart();
+    const { cartItems, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, getCartTotal, getCartCount, cartNotice, dismissCartNotice } = useCart();
     const { t } = useLanguage(); // Función de traducción
     const totals = computeTotals(getCartTotal(), usePricingConfig());
     const navigate = useNavigate(); // Hook para redirección
@@ -55,6 +55,18 @@ export default function Cart() {
 
                     {/* Área central (Scrollable) */}
                     <div style={{ flex: 1, overflowY: 'auto', padding: '2rem' }}>
+                        {cartNotice && (
+                            <div className="notice-box" role="status" style={{ marginBottom: '1.5rem' }}>
+                                <span>
+                                    {cartNotice.type === 'removed'
+                                        ? `${t('cart.removed', 'Ya no están disponibles:')} ${cartNotice.titles.join(', ')}`
+                                        : t('cart.synced', 'Actualizamos tu bolsa con los precios y el stock de la tienda en línea.')}
+                                </span>
+                                <button type="button" className="notice-box-close" onClick={dismissCartNotice} aria-label="Cerrar aviso">
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        )}
                         {cartItems.length === 0 ? (
                             /* Estado vacío */
                             <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>

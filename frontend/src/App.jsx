@@ -51,6 +51,7 @@ import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import SEO from './components/SEO';
 import ScrollToTopButton from './components/ScrollToTopButton';
+import CatalogModeNotice from './components/CatalogModeNotice';
 import { trackPageView } from './utils/analytics';
 
 /**
@@ -145,6 +146,9 @@ function InnerApp() {
           <ScrollToTopButton />
           
           {!esRutaAdmin && <WhatsAppButton />}
+
+          {/* Modo catálogo: etiqueta discreta y aviso cuando vuelve la tienda real */}
+          <CatalogModeNotice />
 
           <ErrorBoundary>
           <Routes>

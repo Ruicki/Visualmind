@@ -120,6 +120,8 @@ export const translations = {
         },
         cart: {
             title: 'Shopping Bag',
+            synced: 'We updated your bag with the online store prices and stock.',
+            removed: 'No longer available:',
             empty: 'Your bag is empty',
             subtotal: 'Subtotal',
             checkout: 'Checkout',
@@ -235,8 +237,16 @@ export const translations = {
             no_results_text: "Try adjusting your filters to find what you're looking for.",
             reset_filters: 'Reset All Filters',
         },
+        catalog_mode: {
+            badge: 'Catalog · orders via WhatsApp',
+            badge_title: 'The online store is offline right now. You can still browse and order: your order is confirmed by WhatsApp.',
+            online: 'The online store is back.',
+            reload: 'Refresh',
+        },
         auth: {
             welcome: 'Welcome Back',
+            catalog_unavailable: 'Accounts are not available right now (the server is waking up or offline). You can still buy as a guest and confirm your order by WhatsApp.',
+            catalog_online: 'The server is back. Refresh the page to sign in.',
             join: 'Join Visualmind',
             login_subtitle: 'Enter your credentials to access your account',
             signup_subtitle: 'Create an account to track orders and save wishlist',
@@ -632,6 +642,8 @@ export const translations = {
         },
         cart: {
             title: 'Bolsa de Compras',
+            synced: 'Actualizamos tu bolsa con los precios y el stock de la tienda en línea.',
+            removed: 'Ya no están disponibles:',
             empty: 'Tu bolsa está vacía',
             subtotal: 'Subtotal',
             checkout: 'Pagar',
@@ -787,8 +799,16 @@ export const translations = {
             no_results_text: "Intenta ajustar tus filtros para encontrar lo que buscas.",
             reset_filters: 'Restablecer Filtros',
         },
+        catalog_mode: {
+            badge: 'Catálogo · pedidos por WhatsApp',
+            badge_title: 'La tienda en línea no está conectada ahora mismo. Igual puedes ver y pedir: tu pedido se confirma por WhatsApp.',
+            online: 'La tienda en línea ya está disponible.',
+            reload: 'Actualizar',
+        },
         auth: {
             welcome: 'Bienvenido',
+            catalog_unavailable: 'Las cuentas no están disponibles ahora mismo (el servidor está despertando o apagado). Puedes comprar como invitado y confirmar tu pedido por WhatsApp.',
+            catalog_online: 'El servidor ya respondió. Actualiza la página para iniciar sesión.',
             join: 'Únete a Visualmind',
             login_subtitle: 'Ingresa tus credenciales para acceder a tu cuenta',
             signup_subtitle: 'Crea una cuenta para seguir pedidos y guardar favoritos',

@@ -236,8 +236,8 @@ export default function ProductCard(props) {
                         </div>
                         
                         {/* Etiquetas de Estado (New, Draft) */}
-                        {props.priority > 8 && String(props.lifecycle_state).toLowerCase() === 'published' && (
-                            <span style={{ background: 'var(--primary)', color: 'black', fontSize: '0.6rem', padding: '2px 8px', borderRadius: '4px', fontWeight: '900' }}>NEW</span>
+                        {(props.new_arrival || props.is_new || props.priority > 8) && String(props.lifecycle_state).toLowerCase() === 'published' && (
+                            <span style={{ background: 'var(--primary)', color: 'var(--on-primary)', fontSize: '0.6rem', padding: '2px 8px', borderRadius: '4px', fontWeight: '900' }}>NEW</span>
                         )}
                         {String(props.lifecycle_state).toLowerCase() === 'draft' && (
                             <span style={{ background: '#64748b', color: 'white', fontSize: '0.6rem', padding: '2px 8px', borderRadius: '4px', fontWeight: '900' }}>DRAFT</span>

@@ -82,8 +82,8 @@ Orden para la nube: **Neon → Render → Vercel → Probar.** Nada de lo de las
 |---|---|---|---|
 | ~~**1.1 Script para cargar el catálogo real**~~ ✅ `npm run db:seed` (stock 0 o `--stock N`, sin duplicar, con la temporada de ejemplo y destacados). Pendiente: opción para excluir diseños con marcas (Fase 2). | Resuelve D-5 sin cargar 24 productos a mano. | Bajo | RF-47 |
 | ~~**1.5 Venta solo por WhatsApp**~~ ✅ método "Coordinar por WhatsApp" (por defecto) y métodos configurables con `VITE_PAYMENT_METHODS`. | Pedido del dueño: vender por WhatsApp hasta integrar pagos. | Bajo | RF-24, RF-24b |
-| **1.2 Arranque tolerante al cold start**: mostrar el modo catálogo de inmediato, pero seguir intentando `/health` en segundo plano; cuando el backend despierte, pasar a la tienda real (o mostrar "Tienda actualizada — recargar") antes de que el cliente llegue al checkout. Subir el timeout de axios a 60 s. | Resuelve D-6 aunque falle el monitor. | Medio | RNF-03 |
-| **1.3 Aviso visible del modo catálogo** en la barra superior (solo texto discreto) y en el login del admin ("el servidor está despertando, intenta en 1 min"). | Hoy no se distingue a simple vista si la tienda es real o de ejemplo. | Bajo | RNF-03 |
+| ~~**1.2 Arranque tolerante al cold start**~~ ✅ el modo catálogo sigue probando `/health` en segundo plano y, cuando el backend despierta, avisa y pasa a la tienda real en la siguiente navegación (nunca en el checkout) sin perder el carrito. Timeout de axios a 60 s. | Resuelve D-6 aunque falle el monitor. | Medio | RNF-03 |
+| ~~**1.3 Aviso visible del modo catálogo**~~ ✅ etiqueta discreta "Catálogo" en toda la tienda y aviso en el login. | Hoy no se distingue a simple vista si la tienda es real o de ejemplo. | Bajo | RNF-03 |
 | **1.4 Stock real en el modo catálogo**: que el catálogo integrado se genere desde la BD (exportar un JSON en cada build o desde el admin) en vez de datos inventados. | Que el modo catálogo y la tienda real muestren lo mismo. | Medio | RNF-04 |
 
 ## 3b. Fase 1b — Panel, incongruencias y celular ✅
@@ -107,11 +107,11 @@ Pedido del dueño: *"mejora el panel, corrige todas las incongruencias, rescala 
 
 **Refactor hecho**: cabecera común `AdminPageHeader`; `formatMoney` compartido (`utils/pricing.js`); código muerto eliminado (`AdminSubcategoriesSection.jsx`, `subcategoryController.js`, `subcategoryRoutes.js`, que nunca se montaban, y estados sin uso en Productos); tests nuevos de categorías.
 
-**Pendiente (refactor más grande, proponer antes de hacerlo)**
-- Partir `AdminProducts.jsx` (~1100 líneas) en tabla, formulario y pestañas del formulario.
-- Pasar a clases de `admin.css` los estilos en línea que quedan en Campañas, Colecciones y Destacados.
-- Vista de tarjetas (en vez de tabla con scroll) para Productos y Pedidos en el celular.
-- Barra superior de la tienda en celular: 6 íconos + menú se ven apretados; mover idioma y tema al menú ☰.
+**Refactor grande (aprobado para el hito 2)**
+- ~~Partir `AdminProducts.jsx` (~1100 líneas)~~ ✅ quedó en 175 líneas; tabla, formulario y pestañas en `pages/admin/products/`, con la lógica pura y la validación testeadas (`productForm.js`). De paso: campo de descripción (no existía), botón "Tallas S–XL", errores dentro del formulario en vez de `alert`, solo fotos JPEG/PNG/WebP (como el servidor), "Nueva llegada" ahora sí pone la etiqueta NEW y el interruptor "Producto destacado", que no hacía nada, se cambió por una nota que lleva a Catálogo → Destacados.
+- ~~Vista de tarjetas para Productos y Pedidos en el celular~~ ✅ por debajo de 720 px.
+- ~~Barra superior de la tienda en celular~~ ✅ idioma y tema pasaron al menú ☰. Arreglado además un error real: en el celular, tocar un enlace del menú lo cerraba sin navegar.
+- Pendiente: pasar a clases de `admin.css` los estilos en línea que quedan en Campañas, Colecciones, Destacados y el detalle del pedido (no afecta al uso).
 
 ## 4. Fase 2 — Marca y legal (decidir con tu primo antes de pagar publicidad)
 
@@ -157,13 +157,50 @@ Tareas: inventario de diseños propios vs. de terceros, campo/etiqueta "diseño 
 
 ---
 
-## 7. Orden sugerido
+## 7. Estado y proyección
 
-```
-Semana 1  Fase 0 (pasos 1–4)  →  1.1 cargar catálogo  →  decisión de marca (Fase 2)
-Semana 2  1.2 + 1.3 cold start  →  Fase 3.1 compra real con Yappy
-Semana 3  Fase 3.2–3.4 dominio, hosting comercial, Meta
-Después   Ideas de la sección 6 según ventas
-```
+### Estado al 2026-12-11
+
+Comprobado contra el SRS y contra Vercel. **El código va adelantado; lo que falta es sobre todo ponerlo en marcha.** La web en vivo sigue en `main` (PR #3) y en modo catálogo: `VITE_API_URL` apunta a Railway (sin cambios desde abril) y es la única variable en Vercel. Lo hecho en la rama `claude/happy-bardeen-7ts9cy` aún no está en `main` (pull request abierto para pasarlo).
+
+| Área | Estado | Detalle |
+|---|---|---|
+| Tienda (catálogo, carrito, compra como invitado, pedido por WhatsApp) | ✅ | Probada en escritorio y celular |
+| Panel de admin (5 secciones, dashboard, celular) | ✅ en la rama | Falta pasarlo a `main` |
+| Backend + BD (Neon) | 🟡 | Código listo y probado; no está encendido en ningún lado |
+| Web en vivo (Vercel) | 🟡 | Modo catálogo con productos de ejemplo; sin cuentas ni panel |
+| Datos de cobro y redes en Vercel | ⬜ | Faltan WhatsApp, Yappy, banco, Instagram/TikTok |
+| Tienda tolerante al backend dormido o apagado (RF-51, RF-52, RNF-03) | ✅ en la rama | Probado de punta a punta: catálogo → backend despierta → tienda real con el mismo carrito |
+| Respaldo de la BD (RNF-12) | ✅ en la rama | `npm run db:backup`; restauración probada idéntica (ver `SERVIDOR-PC.md`) |
+| Contraseña de admin nueva | ⬜ | Se pone al encender el backend |
+| Marca y legal (RF-05, RNF-13) | 🟡 | Interruptor "No anunciar en Meta/Google" listo (RF-05); falta la decisión con el primo |
+| Pagos con tarjeta/Yappy (RF-24c) | ⬜ | Después de WhatsApp |
+| Dominio, hosting comercial, Meta | ⬜ | El código del píxel y del feed ya está |
+| Refactor grande (§3b, 4 puntos) | ✅ 3 de 4 | Falta solo mover estilos en línea de 3 páginas |
+| Cupones (RF-16), margen por producto (RF-48) | ⬜ | Después de vender |
+
+En números: 36 de 39 requisitos funcionales hechos (92 %) y 13 de 15 no funcionales completos. Lo que queda de código es de enero en adelante: pagos integrados (RF-24c), cupones (RF-16) y margen por producto (RF-48); RNF-05 y RNF-13 dependen de decisiones.
+
+**Avance**: el código de los hitos 2 y 3 quedó listo el 11 de diciembre, una semana antes de lo previsto. Lo que separa a la tienda de vender de verdad es el hito 1 (pasos del dueño).
+
+### Proyección por hitos
+
+Objetivo: vender por WhatsApp **antes de Navidad** y dejar lo grande para enero.
+
+| Hito | Fechas | Qué incluye | Dueño | Claude |
+|---|---|---|---|---|
+| **1. Tienda real en línea** | 10 – 13 dic | PR de la rama a `main`; Neon; backend en la PC (`SERVIDOR-PC.bat`); `npm run db:seed`; `VITE_API_URL` y datos de cobro en Vercel; redeploy; pedido de prueba (checklist del Paso 4) | ~2 h: cuentas, contraseñas, variables | PR y acompañamiento |
+| **2. Tienda robusta** | 14 – 18 dic | RF-51/52 (si el backend duerme o se apaga, la tienda sigue vendiendo por WhatsApp y vuelve sola); timeout de 60 s; respaldo de la BD; refactor del panel (tarjetas en celular, partir Productos, barra de la tienda) | Probar en el celular | 2–3 sesiones |
+| **3. Decisión de marca** | antes del 18 dic (en paralelo) | Qué diseños se anuncian; campo "excluir del feed" (RF-05) | Hablar con el primo; listar diseños propios | 1 sesión |
+| — Navidad | 19 dic – 3 ene | Solo vender; no tocar código salvo errores | Atender pedidos | Arreglos urgentes |
+| **4. Venta seria** | 4 – 15 ene 2027 | Dominio propio; frontend con uso comercial (Cloudflare Pages gratis); píxel y catálogo de Meta (§5.2–5.4) | Comprar dominio, cuentas de Meta | 1–2 sesiones |
+| **5. Pagos integrados** | ene – feb 2027 | Yappy/tarjeta con confirmación automática (RF-24c) | Trámite con el banco o la pasarela (el plazo lo pone el banco) | 2–3 sesiones con credenciales |
+| **6. Finanzas del negocio** | feb 2027 → | Costo y margen por producto (RF-48), punto de equilibrio, cupones (RF-16) | Costos reales (camiseta, DTF, empaque) | 2–3 sesiones |
+
+Con este ritmo la tienda vende de verdad desde el 13 de diciembre, queda robusta antes de Navidad y el plan completo (pagos y dominio) cierra hacia **mediados de febrero de 2027** si el banco no se demora.
+
+**Costos**: $0 hasta el hito 4; ahí entra el dominio (anual). Backend pago (~$5–7/mes, §5.5) solo con ~20+ pedidos/mes o si el cold start cuesta ventas.
+
+**Riesgo principal**: con el backend en la PC, la tienda solo es "real" mientras la PC está encendida; por eso el hito 2 va antes de Navidad.
 
 > Cada tarea de código se registra antes en el SRS (regla de `CLAUDE.md`).

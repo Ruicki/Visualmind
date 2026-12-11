@@ -11,7 +11,7 @@ import path from 'path';
 import { syncProductStock } from '../services/orderExpiry.js';
 
 /** Campos internos que nunca se envían a la tienda pública. */
-const INTERNAL_FIELDS = ['admin_notes'];
+const INTERNAL_FIELDS = ['admin_notes', 'exclude_from_feed'];
 export const toPublicProduct = (row) => {
     const copy = { ...row };
     for (const field of INTERNAL_FIELDS) delete copy[field];
@@ -152,7 +152,7 @@ export const createProduct = async (req, res) => {
         parent_category, variants, launch_date, 
         lifecycle_state, priority, campaign_id,
         collection_id, layout_preference, admin_notes,
-        tags, show_on_home
+        tags, show_on_home, exclude_from_feed
     } = req.body;
     
     // Normalización de rutas de imagen
@@ -189,8 +189,8 @@ export const createProduct = async (req, res) => {
 
         const productResult = await client.query(
             `INSERT INTO products 
-            (title, description, price, category, sub_category, image_url, hover_image_url, sku, stock, is_new, discount, featured, new_arrival, parent_category, launch_date, lifecycle_state, priority, campaign_id, collection_id, layout_preference, admin_notes, tags, show_on_home) 
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23) 
+            (title, description, price, category, sub_category, image_url, hover_image_url, sku, stock, is_new, discount, featured, new_arrival, parent_category, launch_date, lifecycle_state, priority, campaign_id, collection_id, layout_preference, admin_notes, tags, show_on_home, exclude_from_feed) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24) 
             RETURNING *`,
             [
                 title, description, normalizedPrice, category, sub_category, image_url, hover_image_url, sku, normalizedStock, 
@@ -199,7 +199,8 @@ export const createProduct = async (req, res) => {
                 nLaunchDate, lifecycle_state || 'Published', normalizedPriority, nCampaignId,
                 nCollectionId, layout_preference || 'standard', admin_notes || '',
                 tags || '',
-                show_on_home === 'true' || show_on_home === true
+                show_on_home === 'true' || show_on_home === true,
+                exclude_from_feed === 'true' || exclude_from_feed === true
             ]
         );
         
@@ -252,7 +253,7 @@ export const updateProduct = async (req, res) => {
         parent_category, variants, launch_date,
         lifecycle_state, priority, campaign_id,
         collection_id, layout_preference, admin_notes,
-        tags, show_on_home
+        tags, show_on_home, exclude_from_feed
     } = req.body;
     
     const client = await pool.connect();
@@ -306,7 +307,7 @@ export const updateProduct = async (req, res) => {
             'new_arrival = $11', 'parent_category = $12', 'launch_date = $13',
             'lifecycle_state = $14', 'priority = $15', 'campaign_id = $16',
             'collection_id = $17', 'layout_preference = $18', 'admin_notes = $19',
-            'tags = $20', 'show_on_home = $21', 'updated_at = NOW()'
+            'tags = $20', 'show_on_home = $21', 'exclude_from_feed = $22', 'updated_at = NOW()'
         ];
 
         const values = [
@@ -317,7 +318,8 @@ export const updateProduct = async (req, res) => {
             lifecycle_state || 'Published', normalizedPriority, nCampaignId,
             nCollectionId, layout_preference || 'standard', admin_notes || '',
             tags || '',
-            show_on_home === 'true' || show_on_home === true
+            show_on_home === 'true' || show_on_home === true,
+            exclude_from_feed === 'true' || exclude_from_feed === true
         ];
 
         let paramCount = values.length + 1;

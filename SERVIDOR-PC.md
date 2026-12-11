@@ -96,9 +96,25 @@ Para ofrecer más métodos más adelante, sin tocar código: `VITE_PAYMENT_METHO
 |---|---|
 | **La URL del túnel cambia** | Cada vez que reinicias el túnel, `trycloudflare.com` da otra URL: actualiza `VITE_API_URL` y haz Redeploy. Cloudflare los ofrece para pruebas, sin garantía de disponibilidad. |
 | **URL fija (recomendado si dura semanas)** | Con un dominio propio en Cloudflare (lo vas a necesitar para vender, ver plan Fase 3) creas un túnel con nombre: `api.tudominio.com` siempre apunta a tu PC. El día que pases a la nube, cambias ese DNS hacia Render y **ni siquiera tocas Vercel**. Otra opción gratis es Tailscale Funnel (`*.ts.net`); no se verificó aquí si entrega la IP real del visitante al backend, algo que necesitan los límites de intentos. |
-| **PC encendida** | Desactiva la suspensión (Configuración → Sistema → Inicio/apagado → Suspender: Nunca). Si la PC se apaga, la tienda no se cae: abre en modo catálogo y los pedidos llegan por WhatsApp, pero sin admin. |
+| **PC encendida** | Desactiva la suspensión (Configuración → Sistema → Inicio/apagado → Suspender: Nunca). Si la PC se apaga, la tienda no se cae: abre en modo catálogo (con la etiqueta "Catálogo · pedidos por WhatsApp") y los pedidos llegan por WhatsApp, pero sin admin. Cuando la PC vuelve, la tienda lo detecta sola en menos de un minuto y pasa a la tienda real sin perder el carrito. |
 | **Seguridad** | No abras puertos en el router: el túnel sale desde la PC. Mantén Windows actualizado. Solo el puerto 5000 queda expuesto, a través del túnel. |
 | **Fotos** | Las que subes desde el admin se guardan también en Neon (`uploaded_files`), así que sobreviven al cambio de servidor. |
+
+## Copia de seguridad (una vez al mes)
+
+```
+cd backend
+npm run db:backup                                  # guarda backend\backups\visualmind-AAAAMMDD-HHMM.json.gz
+npm run db:backup -- --out "G:\Mi unidad\Visualmind"   # o directo en tu carpeta de Google Drive
+```
+
+Guarda productos, pedidos, clientes, campañas y las fotos subidas. **Tiene datos de clientes**:
+guárdalo en un lugar privado (nunca en el repo; `backend/backups/` está ignorado por git).
+Neon solo guarda unas horas de historial en el plan gratis, por eso conviene esta copia propia.
+
+Para restaurar en una BD nueva (p. ej. si pierdes el proyecto de Neon): pon su `DATABASE_URL`
+en `backend\.env` y corre `npm run db:restore -- <archivo> --force`. Todo va en una transacción:
+si algo falla, la BD queda como estaba.
 
 ## Pasar a la nube (cuando quieras)
 

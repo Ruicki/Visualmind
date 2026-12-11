@@ -3,8 +3,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 2.2 |
-| Fecha | 2026-12-10 |
+| Versión | 2.3 |
+| Fecha | 2026-12-11 |
 | Estado | Para validación del dueño del producto |
 | Estándar de referencia | IEEE 830 / ISO/IEC/IEEE 29148 |
 | Repositorio | `Ruicki/Visualmind` |
@@ -91,7 +91,7 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RF-02 | Detalle de producto con fotos (principal y hover), precio, tallas con stock y guía de tallas | Alta | ✅ | Talla agotada no se puede elegir |
 | RF-03 | Colecciones, novedades, lookbook, sobre nosotros, 404 | Media | ✅ | Rutas desconocidas → NotFound |
 | RF-04 | Compartir producto con vista previa (foto, nombre, precio) en WhatsApp/Facebook | Media | ✅ | `GET /share/p/:id` devuelve Open Graph y redirige a la ficha |
-| RF-05 | Mostrar un producto en la tienda **sin** enviarlo al feed de Meta (p. ej. diseños de terceros) | Media | ⬜ | Campo "excluir del feed"; el CSV no lo incluye |
+| RF-05 | Mostrar un producto en la tienda **sin** enviarlo al feed de Meta (p. ej. diseños de terceros) | Media | ✅ | Interruptor "No anunciar en Meta/Google" en el producto (`exclude_from_feed`); `catalog.csv` no lo incluye y la tienda sí lo muestra; la tienda pública nunca recibe el campo |
 
 ### 3.2 Marketing
 | ID | Requisito | Prio. | Estado | Criterios de aceptación |
@@ -136,15 +136,15 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RF-46 | Admin inicial desde `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Alta | ✅ | Sin contraseñas en el código |
 | RF-47 | **Cargar el catálogo inicial** en una BD vacía con un comando (`npm run db:seed`) | Alta | ✅ | Crea categorías, colecciones, la temporada de ejemplo, productos con tallas y destacados desde `catalogData.js` (el mismo del modo catálogo); stock 0 o `--stock N`; correrlo dos veces no duplica |
 | RF-48 | Costo unitario y margen por producto en el dashboard | Baja | ⬜ | Margen bruto mensual = ventas − costo de lo vendido |
-| RF-49 | **Panel usable en el celular** | Alta | ✅ | Menú lateral como cajón con botón ☰ por debajo de 960 px; tarjetas y rejillas se apilan; tablas con scroll propio; modales a pantalla completa por debajo de 600 px; botones de editar/borrar visibles en pantallas táctiles |
+| RF-49 | **Panel usable en el celular** | Alta | ✅ | Menú lateral como cajón con botón ☰ por debajo de 960 px; tarjetas y rejillas se apilan; Productos y Pedidos se ven como tarjetas por debajo de 720 px; otras tablas con scroll propio; modales a pantalla completa por debajo de 600 px; botones de editar/borrar visibles en pantallas táctiles |
 | RF-49b | Navegación coherente del panel | Media | ✅ | Cinco secciones (Dashboard, Catálogo, Eventos, Pedidos, Ajustes) y la cabecera muestra la sección abierta; las rutas viejas (`/admin/campaigns`, `/admin/categories`, `/admin/collections`, `/admin/featured-products`) redirigen a su sección; la pestaña del catálogo vive en la URL (`?seccion=`) |
 
 ### 3.6 Modo catálogo y experiencia
 | ID | Requisito | Prio. | Estado | Criterios de aceptación |
 |---|---|---|---|---|
 | RF-50 | Si el backend no responde, la tienda abre en modo catálogo y el pedido termina en WhatsApp | Alta | ✅ | Cuentas, panel y boletín responden 503 |
-| RF-51 | Al despertar el backend, salir del modo catálogo sin perder el carrito | Alta | ⬜ | Reintento de `/health` en segundo plano; aviso "Tienda actualizada" |
-| RF-52 | Aviso visible cuando la tienda está en modo catálogo | Media | ⬜ | Texto discreto en la barra superior y en el login |
+| RF-51 | Al despertar el backend, salir del modo catálogo sin perder el carrito | Alta | ✅ | Reintento de `/health` en segundo plano (10 s, 15 s… hasta 60 s; en pausa con la pestaña oculta); aviso "La tienda real ya está lista" y cambio solo en la siguiente navegación (nunca en checkout); el carrito se pasa a los productos reales por nombre, con talla y cantidad, y avisa si algo ya no existe |
+| RF-52 | Aviso visible cuando la tienda está en modo catálogo | Media | ✅ | Etiqueta discreta "Catálogo" en toda la tienda (no en el panel) y aviso en el login de que las cuentas no están disponibles |
 | RF-53 | Tema claro (por defecto) / oscuro; español / inglés | Baja | ✅ | Preferencia recordada |
 
 ---
@@ -155,7 +155,7 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 |---|---|---|---|
 | RNF-01 | Costo | Operación mensual a $0 dentro de los límites gratuitos | ✅ |
 | RNF-02 | Rendimiento | Con backend despierto, catálogo en < 2 s; fotos WebP ≤ 1600 px | ✅ |
-| RNF-03 | Disponibilidad | El cold start no debe dejar la tienda en modo catálogo: monitor externo de `/api/health` cada 10 min **y** frontend tolerante (RF-51); timeout de axios ≥ 60 s (hoy 10 s) | ⬜ |
+| RNF-03 | Disponibilidad | El cold start no debe dejar la tienda en modo catálogo: frontend tolerante (RF-51) y timeout de axios de 60 s; monitor externo de `/api/health` cada 10 min cuando el backend esté en Render | ✅ código (el monitor se configura al pasar a Render, `PLAN-DE-MEJORA.md` Paso 2) |
 | RNF-04 | Durabilidad | Productos, pedidos, usuarios e imágenes viven en Neon, no en el disco del servidor | ✅ |
 | RNF-05 | Coherencia | El modo catálogo muestra los mismos productos y precios que la tienda real | 🟡 mismo origen de datos (`catalogData.js`); los cambios hechos en el admin aún no llegan al modo catálogo |
 | RNF-14 | Portabilidad | El backend corre igual en una PC (túnel) o en Render; mover el backend no exige migrar datos (BD en Neon) | ✅ |
@@ -166,7 +166,7 @@ Navegador ──► Vercel: frontend React 19 + Vite 7 (SPA estática)
 | RNF-09 | Seguridad — archivos | Solo JPEG/PNG/WebP verificados por firma | ✅ |
 | RNF-10 | Mantenibilidad | Lint sin errores; tests Vitest + fast-check; `AGENTS.md` al día; estilos del panel en un solo archivo (`admin.css`) y cabecera común (`AdminPageHeader`) | ✅ |
 | RNF-11 | Observabilidad | `/api/health` con prueba de BD; logs en Render | ✅ |
-| RNF-12 | Respaldo | Exportación mensual de la BD (`pg_dump`) a un lugar externo | ⬜ |
+| RNF-12 | Respaldo | Exportación mensual de la BD a un lugar externo: `npm run db:backup -- --out <carpeta>` (JSON comprimido con todas las tablas, sin instalar `pg_dump`) y `npm run db:restore` para volver; probado con restauración idéntica tabla por tabla | ✅ |
 | RNF-13 | Legal | Páginas legales publicadas; publicidad paga solo con diseños propios o licenciados | 🟡 |
 
 ---
@@ -254,3 +254,4 @@ categories · newsletter_subscribers · uploaded_files (ruta → bytes) · coupo
 | 2.0 | 2026-12-10 | Actualizado al estado de `main` (PR #1–#3: pago manual, invitado, stock en servidor, reportes, modo catálogo). Nuevos RF-05, RF-47, RF-51, RF-52, RNF-03, RNF-05, RNF-12 a partir del diagnóstico de la web en vivo |
 | 2.1 | 2026-12-10 | Pedido del dueño: backend en una PC mientras tanto (R-08, RNF-14, RS-09, RS-10) y venta solo por WhatsApp (RF-24, RF-24b); tarjetas/Yappy integrados pasan a RF-24c. RF-47 implementado |
 | 2.2 | 2026-12-10 | Pedido del dueño: mejorar el panel, corregir incongruencias, "rescalar" (adaptar a celular) y refactorizar. Nuevos RF-49, RF-49b y RNF-15; RF-42 y RF-44 precisados. Auditoría en `PLAN-DE-MEJORA.md` §3b |
+| 2.3 | 2026-12-11 | Hitos 2 y 3 del plan: RF-05, RF-51, RF-52, RNF-03 (código) y RNF-12 implementados; RF-52 precisado (etiqueta en toda la tienda y aviso en el login); RF-49 con tarjetas en el celular para Productos y Pedidos |

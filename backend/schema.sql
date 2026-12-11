@@ -238,6 +238,10 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='products' AND column_name='show_on_home') THEN
     ALTER TABLE products ADD COLUMN show_on_home BOOLEAN DEFAULT false;
   END IF;
+  -- RF-05: el producto se ve en la tienda pero no va al feed de Meta / Google (p. ej. diseños de terceros)
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='products' AND column_name='exclude_from_feed') THEN
+    ALTER TABLE products ADD COLUMN exclude_from_feed BOOLEAN NOT NULL DEFAULT false;
+  END IF;
   -- Checkout con pago manual (Yappy / transferencia / contra entrega)
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='payment_method') THEN
     ALTER TABLE orders ADD COLUMN payment_method VARCHAR(50);
