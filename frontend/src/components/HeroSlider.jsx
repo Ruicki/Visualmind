@@ -64,7 +64,11 @@ export default function HeroSlider({ events = [] }) {
     const goTo = (index) => setCurrentIndex(index);
 
     const currentEvent = events.length > 0 ? events[currentIndex] : null;
-    const TemplateComponent = currentEvent ? TEMPLATE_MAP[currentEvent.template_type] : null;
+    // Una plantilla desconocida o vacía (dato viejo o mal escrito) usa 'cinematic'
+    // en vez de dejar el banner en blanco.
+    const TemplateComponent = currentEvent
+        ? (TEMPLATE_MAP[currentEvent.template_type] || TEMPLATE_MAP.cinematic)
+        : null;
 
     if (!events.length) {
         return (
@@ -81,11 +85,11 @@ export default function HeroSlider({ events = [] }) {
                         fontSize: 'clamp(3rem, 8vw, 6rem)',
                         fontWeight: '900',
                         textTransform: 'uppercase',
-                        color: '#fff',
+                        color: 'var(--text-primary)',
                     }}>
                         VISUALMIND
                     </h1>
-                    <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '1rem' }}>
+                    <p style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>
                         Moda que define tu universo
                     </p>
                 </div>

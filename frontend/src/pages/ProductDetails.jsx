@@ -8,6 +8,7 @@ import ProductCard from '../components/ProductCard';
 import axiosInstance from '../api/axiosConfig';
 import { getProductImage } from '../utils/imageUtils';
 import { isProductVisible } from '../utils/productUtils';
+import { sortSizes } from '../utils/sizeUtils';
 import { categoryKey, useCategories } from '../utils/categories';
 import { usePricingConfig } from '../utils/pricing';
 import SEO from '../components/SEO';
@@ -76,8 +77,10 @@ export default function ProductDetails() {
 
           // Inicializar talla priorizando variantes de la DB
           if (found.variants && found.variants.length > 0) {
-            const sizes = [...new Set(found.variants.map(v => v.size))].sort();
-            setSelectedSize(sizes[0]);
+            const sizes = sortSizes(found.variants.map(v => v.size));
+            // Primera talla con stock (en orden de tienda); si ninguna tiene, la primera.
+            const inStock = sizes.find(s => found.variants.some(v => v.size === s && Number(v.stock) > 0));
+            setSelectedSize(inStock || sizes[0]);
           } else {
             setSelectedSize(found.sizes?.[0] || 'M');
           }
@@ -143,7 +146,7 @@ export default function ProductDetails() {
 
   // Deducción de tallas disponibles basadas en variantes
   const availableSizes = product.variants && product.variants.length > 0
-    ? [...new Set(product.variants.map(v => v.size))].sort()
+    ? sortSizes(product.variants.map(v => v.size))
     : (product.sizes || ['S', 'M', 'L', 'XL']);
 
   return (

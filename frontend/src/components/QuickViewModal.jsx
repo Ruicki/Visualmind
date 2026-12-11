@@ -10,6 +10,7 @@ import { useCart } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getProductImage, assetUrl } from '../utils/imageUtils';
 import { useCategories } from '../utils/categories';
+import { sortSizes } from '../utils/sizeUtils';
 
 /**
  * QuickViewModal
@@ -145,7 +146,7 @@ export default function QuickViewModal({ product, isOpen, onClose }) {
             <div className="selection-group">
               <label>{t('common.size')}</label>
               <div className="size-options">
-                {(product.variants?.map(v => v.size) || product.sizes || ['S', 'M', 'L']).map(size => (
+                {sortSizes(product.variants?.length ? product.variants.map(v => v.size) : (product.sizes || ['S', 'M', 'L'])).map(size => (
                   <button
                     key={size}
                     className={`size-btn ${selectedSize === size ? 'active' : ''}`}
