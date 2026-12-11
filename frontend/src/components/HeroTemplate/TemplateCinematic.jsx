@@ -26,6 +26,9 @@ const Countdown = ({ timeLeft, accentColor }) => (
         padding: '1rem 1.5rem',
         borderRadius: '16px',
         border: '1px solid rgba(255,255,255,0.08)',
+        // La caja es oscura en cualquier tema: el texto no debe heredar el color
+        // del tema claro (las etiquetas DÍAS/HORAS quedaban invisibles).
+        color: '#ffffff',
     }}>
         {[
             { v: timeLeft.days, l: 'DÍAS' },

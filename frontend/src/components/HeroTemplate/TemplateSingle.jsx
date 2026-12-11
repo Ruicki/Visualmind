@@ -37,7 +37,7 @@ const Countdown = ({ timeLeft, accentColor }) => (
                 <div style={{ fontSize: '2rem', fontWeight: '950', color: accentColor, lineHeight: 1 }}>
                     {String(item.v).padStart(2, '0')}
                 </div>
-                <div style={{ fontSize: '0.6rem', fontWeight: '800', opacity: 0.5, marginTop: '0.4rem', letterSpacing: '0.1em' }}>
+                <div style={{ fontSize: '0.6rem', fontWeight: '800', color: '#ffffff', opacity: 0.5, marginTop: '0.4rem', letterSpacing: '0.1em' }}>
                     {item.l}
                 </div>
             </div>
