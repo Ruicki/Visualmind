@@ -143,14 +143,14 @@ export default function UserProfile() {
     if (!authLoading && !user) return <Navigate to="/login" replace />;
 
     if (!user) return (
-        <div className="container" style={{ paddingTop: '150px', textAlign: 'center', color: 'var(--text-primary)' }}>
+        <div className="container" style={{ paddingTop: 'var(--page-top)', textAlign: 'center', color: 'var(--text-primary)' }}>
             <p>{t('profile.login_prompt') || "Inicia sesión para ver tu perfil."}</p>
             <Link to="/login" className="btn-primary" style={{ marginTop: '1rem', display: 'inline-block' }}>{t('profile.btn_login') || "Iniciar Sesión"}</Link>
         </div>
     );
 
     return (
-        <div className="container" style={{ paddingTop: '120px', paddingBottom: '4rem' }}>
+        <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '4rem' }}>
             <h1 style={{ fontSize: '2.5rem', marginBottom: '2rem' }}>{t('profile.title') || "Mi Perfil"}</h1>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
@@ -165,13 +165,13 @@ export default function UserProfile() {
                             <h2 style={{ fontSize: '1.2rem', marginBottom: '0.2rem' }}>{profile?.full_name || 'Usuario'}</h2>
                             <p style={{ color: 'var(--text-secondary)' }}>{user.email}</p>
                             {profile?.role === 'admin' && (
-                                <Link to="/admin" style={{ color: '#10b981', fontWeight: 'bold', fontSize: '0.9rem', marginTop: '0.5rem', display: 'block', textDecoration: 'none' }}>
+                                <Link to="/admin" style={{ color: 'var(--primary-text)', fontWeight: 'bold', fontSize: '0.9rem', marginTop: '0.5rem', display: 'block', textDecoration: 'none' }}>
                                     {t('profile.admin_access') || "Panel de Admin"} <ArrowRight size={14} style={{ display: 'inline' }} />
                                 </Link>
                             )}
                         </div>
                     </div>
-                    <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.5rem', border: '1px solid #ef4444', color: '#ef4444', background: 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>
+                    <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.5rem', border: '1px solid var(--danger-text)', color: 'var(--danger-text)', background: 'transparent', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>
                         <LogOut size={18} /> {t('profile.sign_out') || "Cerrar Sesión"}
                     </button>
                 </div>
@@ -206,7 +206,7 @@ export default function UserProfile() {
                             />
                         </div>
                         {profileMsg && (
-                            <p style={{ margin: 0, fontSize: '0.9rem', color: profileMsg.type === 'success' ? '#10b981' : '#ef4444' }}>
+                            <p style={{ margin: 0, fontSize: '0.9rem', color: profileMsg.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)' }}>
                                 {profileMsg.text}
                             </p>
                         )}
@@ -237,7 +237,7 @@ export default function UserProfile() {
                     </div>
 
                     {addrMsg && (
-                        <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: addrMsg.type === 'success' ? '#10b981' : '#ef4444' }}>
+                        <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: addrMsg.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)' }}>
                             {addrMsg.text}
                         </p>
                     )}

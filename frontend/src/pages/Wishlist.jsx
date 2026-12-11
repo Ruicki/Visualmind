@@ -21,7 +21,7 @@ export default function Wishlist() {
 
     if (wishlistItems.length === 0) {
         return (
-            <div className="container" style={{ paddingTop: '150px', paddingBottom: '100px', textAlign: 'center' }}>
+            <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '100px', textAlign: 'center' }}>
                 <div style={{ marginBottom: '2rem' }}>
                     <Heart size={80} strokeWidth={1} style={{ color: 'var(--border-light)' }} />
                 </div>
@@ -37,7 +37,7 @@ export default function Wishlist() {
     }
 
     return (
-        <div className="container" style={{ paddingTop: '150px', paddingBottom: '100px' }}>
+        <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '100px' }}>
             <header style={{ marginBottom: '4rem' }}>
                 <h1 style={{ fontSize: '3.5rem', fontWeight: '800', marginBottom: '1rem' }}>{t('wishlist_page.title')}</h1>
                 <p style={{ color: 'var(--text-secondary)' }}>

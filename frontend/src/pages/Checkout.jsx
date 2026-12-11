@@ -140,7 +140,7 @@ const CheckoutForm = () => {
             <label className="label-text">{t('checkout.address')}</label>
             <input required name="address" value={shippingInfo.address} onChange={handleShippingChange} className="input-field" type="text" />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', alignItems: 'end' }}>
             <div>
               <label className="label-text">{t('checkout.city')}</label>
               <input required name="city" value={shippingInfo.city} onChange={handleShippingChange} className="input-field" type="text" />
@@ -234,7 +234,7 @@ export default function Checkout() {
   }
 
   return (
-    <div className="container" style={{ paddingTop: '120px', paddingBottom: '4rem' }}>
+    <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '4rem' }}>
       <h1 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.5rem)', marginBottom: '2.5rem' }}>{t('checkout.title')}</h1>
 
       <div className="checkout-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '3rem' }}>
@@ -278,7 +278,7 @@ export default function Checkout() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
               <span>{t('cart.shipping')}</span>
-              <span style={{ color: totals.shipping > 0 ? 'var(--text-primary)' : '#10b981', fontWeight: totals.shipping > 0 ? 'normal' : '700' }}>
+              <span style={{ color: totals.shipping > 0 ? 'var(--text-primary)' : 'var(--success-text)', fontWeight: totals.shipping > 0 ? 'normal' : '700' }}>
                 {totals.shipping > 0 ? `$${totals.shipping.toFixed(2)}` : t('cart.free')}
               </span>
             </div>

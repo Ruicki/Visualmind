@@ -53,6 +53,7 @@ import SEO from './components/SEO';
 import ScrollToTopButton from './components/ScrollToTopButton';
 import CatalogModeNotice from './components/CatalogModeNotice';
 import { trackPageView } from './utils/analytics';
+import { defaultTitleFor } from './utils/routeTitles';
 
 /**
  * PageController
@@ -132,9 +133,9 @@ function InnerApp() {
       <AuthProvider>
         <WishlistProvider>
           <CartProvider>
-          {/* SEO Base: Se actualiza dinámicamente en componentes de página específicos si es necesario */}
-          <SEO 
-            title="Home" 
+          {/* SEO base según la ruta: las páginas con un título más preciso lo sobrescriben */}
+          <SEO
+            title={defaultTitleFor(location.pathname)}
             description="Visualmind - Tu tienda de moda premium con las últimas tendencias."
           />
           

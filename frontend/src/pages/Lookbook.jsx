@@ -35,7 +35,7 @@ export default function Lookbook() {
     }, []);
 
     return (
-        <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: '120px', paddingBottom: '100px', color: 'var(--text-primary)' }}>
+        <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: 'var(--page-top)', paddingBottom: '100px', color: 'var(--text-primary)' }}>
             <div className="container">
                 <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-text)', textDecoration: 'none', fontWeight: '800', marginBottom: '3rem', letterSpacing: '0.1em', fontSize: '0.9rem' }}>
                     <ArrowLeft size={18} /> {t('lookbook.back')}

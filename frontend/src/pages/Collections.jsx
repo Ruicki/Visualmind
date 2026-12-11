@@ -55,7 +55,7 @@ export default function Collections() {
             return p.collection_id === activeCollection.id;
         });
         return (
-            <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: '120px' }}>
+            <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: 'var(--page-top)' }}>
                 <div className="container">
                     <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '2rem' }}>
                         <button
@@ -65,11 +65,11 @@ export default function Collections() {
                             <ArrowRight style={{ transform: 'rotate(180deg)' }} size={20} /> {t('collections_page.back')}
                         </button>
                     </div>
-                    <header style={{ marginBottom: '5rem' }}>
-                        <h1 style={{ fontSize: '4rem', fontWeight: '900', marginBottom: '1rem' }}>{activeCollection.title}</h1>
+                    <header style={{ marginBottom: 'clamp(2rem, 5vw, 4rem)' }}>
+                        <h1 style={{ fontSize: 'clamp(2.4rem, 7vw, 4rem)', fontWeight: '900', marginBottom: '1rem' }}>{activeCollection.title}</h1>
                         <p style={{ color: 'var(--text-secondary)', fontSize: '1.2rem', maxWidth: '600px' }}>{activeCollection.description}</p>
                     </header>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '3rem', paddingBottom: '100px' }}>
+                    <div className="products-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '2rem', paddingBottom: '5rem' }}>
                         {filteredProducts.map(product => (
                             <ProductCard key={product.id} {...product} />
                         ))}
@@ -87,11 +87,7 @@ export default function Collections() {
             {/* Featured Collection Section (High Impact) */}
             {featuredCol ? (
                 <section style={{ 
-                    minHeight: '100vh', 
-                    display: 'flex', 
-                    flexDirection: 'column',
-                    justifyContent: 'center', 
-                    padding: '120px 0 6rem 0',
+                    padding: 'var(--page-top) 0 4rem 0',
                     background: 'radial-gradient(circle at 70% 30%, var(--bg-secondary) 0%, var(--bg-primary) 70%)',
                     position: 'relative',
                     overflow: 'hidden'

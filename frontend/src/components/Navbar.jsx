@@ -151,8 +151,9 @@ export default function Navbar() {
                   className="navbar-icon-btn"
                   title="Panel Admin"
                   style={{ 
-                    background: 'rgba(var(--primary-rgb), 0.1)', 
-                    color: 'var(--primary-text)',
+                    // Fondo de marca sólido: el amarillo translúcido no daba contraste
+                    background: 'var(--primary)', 
+                    color: 'var(--on-primary)',
                     padding: '0.4rem 0.8rem',
                     borderRadius: '8px',
                     fontSize: '0.75rem',

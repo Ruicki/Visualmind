@@ -28,7 +28,7 @@ export const CATALOG_COLLECTIONS = [
 /** Campaña de ejemplo: empieza 3 días antes de cargarla y dura 30 días. */
 export const CATALOG_CAMPAIGN = {
     name: 'Halloween 2026', slug: 'halloween-2026', description: 'Colección de terror: Uzumaki, alien y más',
-    banner_url: '/Post/halloween/uzumaki.webp', accent_color: '#ff6a00', template_type: 'grid',
+    banner_url: '/Post/halloween/uzumaki.webp', accent_color: '#ff6a00', template_type: 'cinematic',
     type: 'season', button_text: 'Ver colección', button_link: '/shop', countdown_enabled: true,
     start_offset_days: -3, end_offset_days: 30,
 };

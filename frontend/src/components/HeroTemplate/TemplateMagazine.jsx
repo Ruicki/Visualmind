@@ -33,7 +33,7 @@ const Countdown = ({ timeLeft, accentColor }) => (
                 <div style={{ fontSize: '1.8rem', fontWeight: '950', color: accentColor, lineHeight: 1 }}>
                     {String(item.v).padStart(2, '0')}
                 </div>
-                <div style={{ fontSize: '0.55rem', fontWeight: '800', opacity: 0.5, marginTop: '0.3rem', letterSpacing: '0.1em' }}>
+                <div style={{ fontSize: '0.55rem', fontWeight: '800', color: '#ffffff', opacity: 0.5, marginTop: '0.3rem', letterSpacing: '0.1em' }}>
                     {item.l}
                 </div>
             </div>
@@ -99,7 +99,7 @@ export default function TemplateMagazine({ campaign, timeLeft, isActive }) {
                     animate={{ opacity: isActive ? 1 : 0, x: isActive ? 0 : -30 }}
                     transition={{ duration: 0.6, delay: 0.15 }}
                     style={{
-                        fontSize: 'clamp(3rem, 4.5vw, 5rem)',
+                        fontSize: 'clamp(2.2rem, 4.5vw, 5rem)',
                         fontWeight: '950',
                         textTransform: 'uppercase',
                         letterSpacing: '-0.03em',

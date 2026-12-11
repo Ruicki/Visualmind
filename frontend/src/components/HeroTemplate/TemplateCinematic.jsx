@@ -26,6 +26,9 @@ const Countdown = ({ timeLeft, accentColor }) => (
         padding: '1rem 1.5rem',
         borderRadius: '16px',
         border: '1px solid rgba(255,255,255,0.08)',
+        // La caja es oscura en cualquier tema: el texto no debe heredar el color
+        // del tema claro (las etiquetas DÍAS/HORAS quedaban invisibles).
+        color: '#ffffff',
     }}>
         {[
             { v: timeLeft.days, l: 'DÍAS' },
@@ -111,7 +114,7 @@ export default function TemplateCinematic({ campaign, timeLeft, isActive }) {
                     animate={{ opacity: isActive ? 1 : 0, scale: isActive ? 1 : 0.92 }}
                     transition={{ duration: 0.7, delay: 0.1 }}
                     style={{
-                        fontSize: 'clamp(4rem, 10vw, 8rem)',
+                        fontSize: 'clamp(2.4rem, 11vw, 8rem)',
                         fontWeight: '950',
                         textTransform: 'uppercase',
                         letterSpacing: '-0.03em',

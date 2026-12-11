@@ -74,7 +74,7 @@ export default function OrderSuccess() {
 
   if (!orderData) {
     return (
-      <div className="container" style={{ paddingTop: '140px', paddingBottom: '6rem', textAlign: 'center' }}>
+      <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '6rem', textAlign: 'center' }}>
         <h1 style={{ fontSize: '2rem', marginBottom: '1rem' }}>No hay un pedido reciente para mostrar</h1>
         <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>Puedes ver el estado de tus pedidos en tu perfil.</p>
         <Link to="/profile" className="btn-primary" style={{ padding: '1rem 2rem', textDecoration: 'none', borderRadius: '12px' }}>Ver mis pedidos</Link>
@@ -101,7 +101,7 @@ export default function OrderSuccess() {
     : `Hola! Hice el pedido #${shortId} por ${money(orderData.total)} (${payment?.label || orderData.paymentMethod}). Adjunto el comprobante de pago.`;
 
   return (
-    <div className="container" style={{ paddingTop: '140px', paddingBottom: '6rem', maxWidth: '800px', margin: '0 auto' }}>
+    <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '6rem', maxWidth: '800px', margin: '0 auto' }}>
       <motion.div 
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}

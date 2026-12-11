@@ -35,3 +35,13 @@ export const isProductVisible = (product) => {
   // Si pasó todos los filtros, es visible (aunque tenga stock 0)
   return true;
 };
+
+/**
+ * Productos para "Explora el Catálogo" de la home: primero los marcados con
+ * show_on_home (en su orden) y, si no alcanzan `limit`, se completa con el resto.
+ */
+export const pickHomeCatalog = (products = [], limit = 8) => {
+  const marked = products.filter(p => p && p.show_on_home);
+  const rest = products.filter(p => p && !p.show_on_home);
+  return [...marked, ...rest].slice(0, Math.max(0, limit));
+};

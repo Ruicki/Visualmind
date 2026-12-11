@@ -28,7 +28,7 @@ export default function ScrollToTopButton() {
     }, []);
 
     return (
-        <div style={{
+        <div className="scroll-top-float" style={{
             position: 'fixed',
             bottom: '7rem',
             right: '2rem',
