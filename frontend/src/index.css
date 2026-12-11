@@ -55,6 +55,37 @@
   --navbar-height: 80px;
   /* Espacio entre el menú (sticky, ya ocupa su lugar) y el contenido de cada página */
   --page-top: clamp(1.5rem, 4vw, 3rem);
+
+  /* Espaciado: escala única para márgenes y separaciones */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  /* Separación vertical entre secciones grandes */
+  --section-y: clamp(3rem, 7vw, 5.5rem);
+
+  /* Bordes redondeados */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-pill: 999px;
+
+  /* Tamaños de letra (fluidos entre celular y computadora) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --title-sm: clamp(1.5rem, 4vw, 2rem);
+  --title-md: clamp(1.8rem, 5vw, 2.5rem);
+  --title-lg: clamp(2rem, 5vw, 3.5rem);
+  --title-xl: clamp(2.4rem, 8vw, 5rem);
 }
 
 /* Tema oscuro explícito (el panel de admin lo fuerza con data-theme="dark") */
@@ -234,6 +265,123 @@ img {
   background: var(--primary-hover);
   box-shadow: 0 0 25px rgba(var(--primary-rgb), 0.4);
   transform: translateY(-2px);
+}
+
+/* =====================
+   Bloques de página compartidos
+   (secciones, encabezados y grillas que se repiten en la tienda)
+   ===================== */
+.section {
+  padding-block: var(--section-y);
+}
+
+.section--alt {
+  background: var(--bg-secondary);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-5);
+  margin-bottom: var(--space-7);
+}
+
+.section-head--center {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-block;
+  color: var(--primary-text);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.section-title {
+  font-size: var(--title-lg);
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.section-title--md {
+  font-size: var(--title-md);
+}
+
+.section-lead {
+  max-width: 600px;
+  color: var(--text-secondary);
+  font-size: var(--text-lg);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--primary-rgb), 0.1);
+  color: var(--primary-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  color: var(--primary-text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.icon-btn-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1px solid var(--border-light);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: var(--transition-base);
+}
+
+.icon-btn-round:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.icon-btn-round:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+/* Grilla de productos: se adapta sola; en celular, de a 2 (ver media queries) */
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-6);
+}
+
+/* Variante para pocas tarjetas: centradas en vez de dejar la fila a medias */
+.products-grid--centered {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 300px));
+  justify-content: center;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  padding: var(--space-6);
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 /* =====================
@@ -1268,29 +1416,6 @@ img {
   }
 
   /* Home carousel */
-  .carousel-header {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 1.5rem;
-  }
-
-  .carousel-slide-title {
-    font-size: 2rem !important;
-  }
-
-  .carousel-slide-content {
-    padding: 2rem !important;
-  }
-
-  .carousel-wrapper {
-    height: 400px !important;
-  }
-
-  .carousel-dots {
-    right: 2rem !important;
-    bottom: 1.5rem !important;
-  }
-
   /* Home lookbook grid */
   .home-lookbook-grid {
     grid-template-columns: 1fr !important;
