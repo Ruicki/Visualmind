@@ -507,6 +507,25 @@ img {
   color: var(--primary);
 }
 
+.navbar-prefs {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+/* Tema e idioma dentro del menú ☰: solo en el celular (en tablet siguen en la barra) */
+.navbar-mobile-prefs {
+  display: none;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.navbar-mobile-prefs .navbar-lang-btn {
+  padding: 0.6rem 1rem;
+  font-size: 0.8rem;
+}
+
 /* =====================
    Componentes de Producto
    ===================== */
@@ -1009,6 +1028,89 @@ img {
 }
 
 /* =====================
+   Modo catálogo (RF-51, RF-52) y avisos
+   ===================== */
+.catalog-notice {
+  position: fixed;
+  left: 16px;
+  bottom: 20px;
+  z-index: 999;
+  max-width: calc(100% - 110px);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  border: 1px solid var(--border-light);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.catalog-notice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-notice--online {
+  color: var(--text-primary);
+  border-radius: 16px;
+  border-color: rgba(var(--primary-rgb), 0.6);
+  padding-right: 0.4rem;
+}
+
+.catalog-notice--online span {
+  white-space: normal;
+}
+
+.catalog-notice--online button,
+.notice-box-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.notice-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: rgba(var(--primary-rgb), 0.1);
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
+}
+
+.notice-box > span {
+  flex: 1;
+}
+
+.notice-box-close {
+  flex-shrink: 0;
+  display: flex;
+  padding: 0.15rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+/* =====================
    RESPONSIVE — Mobile First Breakpoints
    ===================== */
 
@@ -1210,9 +1312,13 @@ img {
     margin: 0 -1rem 5rem -1rem !important;
   }
 
-  /* Navbar actions en mobile */
-  .navbar-lang-btn span.lang-label {
+  /* Navbar en el celular: tema e idioma pasan al menú ☰ */
+  .navbar-actions .navbar-prefs {
     display: none;
+  }
+
+  .navbar-mobile-prefs {
+    display: flex;
   }
 }
 

@@ -195,7 +195,7 @@ export default function NewArrivals() {
                 description="Descubre las últimas campañas y temporadas de Visualmind con sus productos exclusivos."
             />
 
-            <main className="container" style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 2rem 6rem' }}>
+            <main className="container" style={{ maxWidth: '1400px', paddingBottom: '6rem' }}>
 
                 {/* ── Encabezado de página ─────────────────────────────── */}
                 <motion.section

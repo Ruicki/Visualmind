@@ -76,6 +76,13 @@ export const exportNewsletterCsv = async (req, res) => {
 // Solo cuentan como venta los pedidos cobrados (pago manual confirmado por el admin)
 const PAID_STATUSES = "('paid', 'shipped', 'delivered')";
 
+// Una talla (o un producto sin tallas) con este stock o menos sale en "Stock bajo"
+const LOW_STOCK_THRESHOLD = Math.max(0, parseInt(process.env.LOW_STOCK_THRESHOLD, 10) || 3);
+// Días del gráfico de ventas: solo se aceptan 7 o 30
+export const parseSalesRange = (value) => (String(value) === '30' ? 30 : 7);
+// Los días del gráfico se cuentan en la hora de la tienda (Panamá, UTC-5), no en UTC
+const STORE_TIMEZONE = process.env.STORE_TIMEZONE || 'America/Panama';
+
 export const getDashboardStats = async (req, res) => {
     try {
         // 1. Ventas cobradas (total histórico) y comparación mes actual vs anterior
@@ -109,23 +116,42 @@ export const getDashboardStats = async (req, res) => {
         const ordersCountResult = await pool.query("SELECT COUNT(*) as total_orders FROM orders WHERE status != 'cancelled'");
         const totalOrders = parseInt(ordersCountResult.rows[0].total_orders || 0);
 
-        // 3. Total de Clientes
-        const usersCountResult = await pool.query("SELECT COUNT(*) as total_customers FROM users WHERE role = 'customer'");
-        const totalCustomers = parseInt(usersCountResult.rows[0].total_customers || 0);
+        // 3. Clientes: cuentas registradas + compradores invitados distintos (por email o teléfono).
+        // Un pedido con cuenta usa el id del usuario, así no se cuenta dos veces.
+        const customersResult = await pool.query(`
+            SELECT COUNT(*)::int AS total,
+                   COUNT(*) FILTER (WHERE kind = 'registered')::int AS registered
+            FROM (
+                SELECT id::text AS k, 'registered' AS kind FROM users WHERE role = 'customer'
+                UNION
+                SELECT COALESCE(
+                           o.user_id::text,
+                           NULLIF(LOWER(TRIM(o.shipping_details->>'email')), ''),
+                           NULLIF(regexp_replace(COALESCE(o.shipping_details->>'phone', ''), '\\D', '', 'g'), '')
+                       ),
+                       CASE WHEN o.user_id IS NULL THEN 'guest' ELSE 'registered' END
+                FROM orders o
+                WHERE o.status <> 'cancelled'
+            ) buyers
+            WHERE k IS NOT NULL
+        `);
+        const totalCustomers = customersResult.rows[0].total;
+        const registeredCustomers = customersResult.rows[0].registered;
 
         const subscribersResult = await pool.query('SELECT COUNT(*)::int AS count FROM newsletter_subscribers');
         const newsletterSubscribers = subscribersResult.rows[0].count;
 
-        // 4. Ventas cobradas de los últimos 7 días (para el gráfico)
+        // 4. Ventas cobradas por día (7 o 30 días), con los días sin ventas en 0 para que el gráfico tenga forma
+        const salesDays = parseSalesRange(req.query.days);
         const weeklySalesResult = await pool.query(`
-            SELECT 
-                TO_CHAR(created_at, 'DD/MM') as date,
-                CAST(SUM(total) AS FLOAT) as amount
-            FROM orders 
-            WHERE created_at > NOW() - INTERVAL '7 days' AND status IN ${PAID_STATUSES}
-            GROUP BY TO_CHAR(created_at, 'DD/MM')
-            ORDER BY MIN(created_at) ASC
-        `);
+            SELECT TO_CHAR(d.day, 'DD/MM') AS date,
+                   COALESCE(SUM(o.total), 0)::float AS amount,
+                   COUNT(o.id)::int AS orders
+            FROM generate_series((NOW() AT TIME ZONE $2)::date - ($1::int - 1), (NOW() AT TIME ZONE $2)::date, INTERVAL '1 day') AS d(day)
+            LEFT JOIN orders o ON (o.created_at AT TIME ZONE $2)::date = d.day::date AND o.status IN ${PAID_STATUSES}
+            GROUP BY d.day
+            ORDER BY d.day
+        `, [salesDays, STORE_TIMEZONE]);
 
         // 5. Productos más vendidos (solo pedidos cobrados)
         const topSellersResult = await pool.query(`
@@ -138,27 +164,35 @@ export const getDashboardStats = async (req, res) => {
             LIMIT 5
         `);
 
-        // 6. Últimos pedidos (con email del usuario)
+        // 6. Últimos pedidos. Los invitados no tienen cuenta: nombre y email salen de los datos de envío
         const recentOrdersResult = await pool.query(`
-            SELECT o.*, u.email as customer_email, u.full_name as customer_name
-            FROM orders o 
-            LEFT JOIN users u ON o.user_id = u.id 
-            ORDER BY o.created_at DESC 
+            SELECT o.id, o.total, o.status, o.payment_method, o.created_at,
+                   COALESCE(NULLIF(u.full_name, ''), o.shipping_details->>'name') AS customer_name,
+                   COALESCE(u.email, o.shipping_details->>'email') AS customer_email
+            FROM orders o
+            LEFT JOIN users u ON o.user_id = u.id
+            ORDER BY o.created_at DESC
             LIMIT 5
         `);
 
-        // 7. Productos con stock bajo (Mejorado para variantes)
+        // 7. Stock bajo: por talla si el producto tiene tallas, si no por producto. Solo lo que se ve en la tienda.
+        // concat_ws ignora los NULL (antes un color vacío dejaba el título entero en NULL).
         const lowStockResult = await pool.query(`
-            SELECT id, title, stock, image_url, 'Main' as type
-            FROM products 
-            WHERE stock < 10
-            UNION ALL
-            SELECT p.id, p.title || ' (' || pv.size || '/' || pv.color || ')', pv.stock, p.image_url, 'Variant' as type
-            FROM product_variants pv
-            JOIN products p ON pv.product_id = p.id
-            WHERE pv.stock < 10
-            LIMIT 10
-        `);
+            SELECT * FROM (
+                SELECT p.id, p.title, NULLIF(concat_ws(' / ', pv.size, pv.color), '') AS variant,
+                       pv.stock, p.image_url
+                FROM product_variants pv
+                JOIN products p ON pv.product_id = p.id
+                WHERE pv.stock <= $1 AND COALESCE(p.lifecycle_state, 'Published') IN ('Published', 'Legacy')
+                UNION ALL
+                SELECT p.id, p.title, NULL AS variant, p.stock, p.image_url
+                FROM products p
+                WHERE p.stock <= $1 AND COALESCE(p.lifecycle_state, 'Published') IN ('Published', 'Legacy')
+                  AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id)
+            ) low
+            ORDER BY stock ASC, title ASC
+            LIMIT 8
+        `, [LOW_STOCK_THRESHOLD]);
 
         res.json({
             stats: {
@@ -168,8 +202,11 @@ export const getDashboardStats = async (req, res) => {
                 pendingPayment,
                 totalOrders,
                 totalCustomers,
+                registeredCustomers,
                 newsletterSubscribers
             },
+            salesDays,
+            lowStockThreshold: LOW_STOCK_THRESHOLD,
             weeklySales: weeklySalesResult.rows,
             topSellers: topSellersResult.rows,
             recentOrders: recentOrdersResult.rows,

@@ -11,7 +11,7 @@ import App from './App';
 import './index.css';
 import { LanguageProvider } from './context/LanguageContext';
 import api from './api/axiosConfig';
-import { enableCatalogMode } from './utils/catalogMode';
+import { enableCatalogMode, watchBackend } from './utils/catalogMode';
 
 /**
  * Registro de inicio de la aplicación para depuración en entornos de desarrollo.
@@ -44,6 +44,9 @@ async function prepareDemo() {
     installDemo(api, { catalog: true });
     enableCatalogMode();
     console.warn('[API] El backend no responde: tienda en modo catálogo.');
+    // Un backend dormido (Render) tarda ~50 s en despertar, y uno en una PC puede encenderse
+    // más tarde: se sigue intentando y la tienda pasa a la real sin perder el carrito (RF-51).
+    watchBackend(() => backendIsUp(15000));
   }
 }
 

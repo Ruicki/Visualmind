@@ -6,9 +6,21 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axiosConfig';
+import AdminPageHeader from './AdminPageHeader';
 import { getProductImage } from '../../utils/imageUtils';
 import { useLanguage } from '../../context/LanguageContext';
 import { getTemplateComponent } from '../../components/HeroTemplate';
+
+/** Estado real de una campaña según su interruptor y sus fechas. */
+const campaignStatus = (c, now = Date.now()) => {
+    if (!c.is_active) return { label: 'Inactiva', color: '#6b7280' };
+    if (c.end_date && new Date(c.end_date).getTime() < now) return { label: 'Vencida', color: '#ef4444' };
+    if (c.start_date && new Date(c.start_date).getTime() > now) return { label: 'Programada', color: '#60a5fa' };
+    return { label: 'Activa', color: '#22c55e' };
+};
+
+/** Fecha corta en español (12 dic 2026). */
+const formatDate = (value) => new Date(value).toLocaleDateString('es-PA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function AdminCampaigns({ onOpenCampaignSlots }) {
     const { t: _t } = useLanguage();
@@ -211,23 +223,16 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
     };
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container" style={{ padding: '2rem' }}>
-            {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
-                <div>
-                    <h2 style={{ fontSize: '2.5rem', fontWeight: '900', color: '#fff' }}>Campañas</h2>
-                    <p style={{ color: 'rgba(255,255,255,0.5)' }}>Gestiona eventos y temporadas visuales.</p>
-                </div>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                    <button onClick={handleExpire} disabled={isExpiring} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.5rem', borderRadius: '12px' }}>
-                        {isExpiring ? <Loader className="spin" size={18} /> : <Zap size={18} />}
-                        Expirar Obsoletos
-                    </button>
-                    <button onClick={handleAddNew} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.5rem', borderRadius: '12px' }}>
-                        <Plus size={20} /> Nuevo Evento
-                    </button>
-                </div>
-            </div>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="admin-container">
+            <AdminPageHeader title="Campañas y temporadas" subtitle="Banners con fecha de inicio y fin (Halloween, Fiestas Patrias…). Al vencer dejan de mostrarse solas.">
+                <button onClick={handleExpire} disabled={isExpiring} className="btn-secondary" title="Desactiva ya las campañas cuya fecha de fin pasó">
+                    {isExpiring ? <Loader className="spin" size={18} /> : <Zap size={18} />}
+                    Desactivar vencidas
+                </button>
+                <button onClick={handleAddNew} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.8rem 1.5rem', borderRadius: '12px' }}>
+                    <Plus size={20} /> Nueva campaña
+                </button>
+            </AdminPageHeader>
 
             {expireResult && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{ padding: '1rem', borderRadius: '12px', background: expireResult.success ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: expireResult.success ? '#22c55e' : '#ef4444', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
@@ -236,7 +241,7 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
             )}
 
             {/* Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '2rem' }}>
+            <div className="admin-cards-grid">
                 {loading ? <Loader className="spin" size={40} /> : campaigns.map(campaign => (
                     <motion.div key={campaign.id} className="bg-secondary" style={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div style={{ height: '180px', position: 'relative' }}>
@@ -258,14 +263,20 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
                         <div style={{ padding: '1.5rem' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                                 <h3 style={{ fontWeight: '900' }}>{campaign.name}</h3>
-                                <span style={{ fontSize: '0.7rem', color: campaign.is_active ? '#22c55e' : '#666', fontWeight: '800' }}>
-                                    {campaign.is_active ? '● ACTIVA' : '○ INACTIVA'}
-                                </span>
+                                {(() => {
+                                    const status = campaignStatus(campaign);
+                                    return <span style={{ fontSize: '0.7rem', color: status.color, fontWeight: '800', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>● {status.label}</span>;
+                                })()}
                             </div>
-                            <p style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)', marginBottom: '1rem' }}>{campaign.description}</p>
-                            <div style={{ display: 'flex', gap: '1rem', fontSize: '0.75rem', opacity: 0.6 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Calendar size={14} /> {new Date(campaign.start_date).toLocaleDateString()}</div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Palette size={14} /> {campaign.template_type}</div>
+                            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>{campaign.description}</p>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                <span className="admin-pill" style={{ background: 'rgba(var(--primary-rgb), 0.12)', color: 'var(--primary)' }}>
+                                    {campaign.type === 'season' ? 'Temporada' : 'Campaña'}
+                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                    <Calendar size={14} /> {formatDate(campaign.start_date)} – {campaign.end_date ? formatDate(campaign.end_date) : 'sin fin'}
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }} title="Plantilla del banner"><Palette size={14} /> {campaign.template_type}</div>
                             </div>
                         </div>
                     </motion.div>
@@ -276,15 +287,15 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
             <AnimatePresence>
                 {isModalOpen && (
                     <div className="modal-overlay" onClick={() => setIsModalOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
-                        <motion.div onClick={e => e.stopPropagation()} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{ background: '#111', width: '100%', maxWidth: '1000px', borderRadius: '32px', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', display: 'flex', maxHeight: '90vh' }}>
+                        <motion.div onClick={e => e.stopPropagation()} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="campaign-modal" style={{ background: '#111', width: '100%', maxWidth: '1000px', borderRadius: '32px', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', display: 'flex', maxHeight: '90vh' }}>
                             {/* Form */}
-                            <div style={{ flex: 1.2, padding: '2.5rem', overflowY: 'auto' }}>
+                            <div className="campaign-modal-form" style={{ flex: 1.2, padding: '2.5rem', overflowY: 'auto' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2rem' }}>
                                     <h3 style={{ fontSize: '1.5rem', fontWeight: '900' }}>Configurar Evento</h3>
                                     <button type="button" onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}><X /></button>
                                 </div>
                                 <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                    <div className="admin-form-grid-2">
                                         <div className="form-group">
                                             <label className="label-text">Nombre</label>
                                             <input 
@@ -310,7 +321,7 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
                                         <label className="label-text">Descripción</label>
                                         <textarea value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} className="input-field" />
                                     </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                    <div className="admin-form-grid-2">
                                         <div className="form-group">
                                             <label className="label-text">Plantilla</label>
                                             <select value={formData.template_type} onChange={e => setFormData({ ...formData, template_type: e.target.value })} className="input-field">
@@ -328,7 +339,7 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
                                             <input type="color" value={formData.accent_color} onChange={e => setFormData({ ...formData, accent_color: e.target.value })} className="input-field" style={{ height: '50px' }} />
                                         </div>
                                     </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                    <div className="admin-form-grid-2">
                                         <div className="form-group">
                                             <label className="label-text">Fecha Inicio</label>
                                             <input type="date" value={formData.start_date} onChange={e => setFormData({ ...formData, start_date: e.target.value })} className="input-field" />
@@ -373,8 +384,8 @@ export default function AdminCampaigns({ onOpenCampaignSlots }) {
                                     </button>
                                 </form>
                             </div>
-                            {/* Preview */}
-                            <div style={{ flex: 1, background: 'rgba(0,0,0,0.4)', padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'center', overflowY: 'auto' }}>
+                            {/* Vista previa (se oculta en pantallas estrechas) */}
+                            <div className="campaign-modal-preview" style={{ flex: 1, background: 'rgba(0,0,0,0.4)', padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'center', overflowY: 'auto' }}>
                                 {(() => {
                                     const PreviewTemplate = getTemplateComponent(formData.template_type);
                                     const previewCampaign = {

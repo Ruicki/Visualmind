@@ -31,12 +31,14 @@ router.get('/share/p/:id', async (req, res) => {
  * GET /api/feeds/catalog.csv
  * Catálogo de productos para Meta Commerce Manager (Instagram/Facebook Shopping) y
  * Google Merchant Center. Se registra como "feed programado" con esta URL.
+ * Los productos marcados "no enviar al feed" (RF-05) siguen en la tienda pero no se anuncian.
  */
 router.get('/api/feeds/catalog.csv', async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT id, title, description, price, stock, image_url, category FROM products
-       WHERE ${VISIBLE} ORDER BY priority DESC, created_at DESC`
+       WHERE ${VISIBLE} AND NOT COALESCE(exclude_from_feed, false)
+       ORDER BY priority DESC, created_at DESC`
     );
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Cache-Control', 'public, max-age=900');

@@ -8,6 +8,7 @@ import ProductCard from '../components/ProductCard';
 import axiosInstance from '../api/axiosConfig';
 import { getProductImage } from '../utils/imageUtils';
 import { isProductVisible } from '../utils/productUtils';
+import { categoryKey, useCategories } from '../utils/categories';
 import { usePricingConfig } from '../utils/pricing';
 import SEO from '../components/SEO';
 import ShareButtons from '../components/ShareButtons';
@@ -22,6 +23,7 @@ import { trackViewContent, trackAddToCart } from '../utils/analytics';
 export default function ProductDetails() {
   const { id } = useParams();
   const { t } = useLanguage();
+  const { labelFor } = useCategories();
   const pricing = usePricingConfig();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -110,7 +112,7 @@ export default function ProductDetails() {
   /**
    * Productos relacionados filtrados por categoría y visibilidad.
    */
-  const relatedProducts = allProducts.filter(p => isProductVisible(p) && p.category === product.category && p.id !== product.id).slice(0, 4);
+  const relatedProducts = allProducts.filter(p => isProductVisible(p) && categoryKey(p.category) === categoryKey(product.category) && p.id !== product.id).slice(0, 4);
 
   /**
    * Calcula el stock disponible para la combinación actual de Talla y Color.
@@ -195,7 +197,7 @@ export default function ProductDetails() {
         {/* Sección Derecha: Información y Compra */}
         <div style={{ padding: '1rem 0' }}>
           <div style={{ color: 'var(--text-accent)', fontWeight: '700', textTransform: 'uppercase', marginBottom: '0.8rem', letterSpacing: '0.1em', fontSize: '0.85rem' }}>
-            {product.subCategory || product.category}
+            {[labelFor(product.category), product.sub_category].filter(Boolean).join(' · ')}
           </div>
           <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', marginBottom: '1.2rem', fontWeight: '800' }}>{product.title}</h1>
 

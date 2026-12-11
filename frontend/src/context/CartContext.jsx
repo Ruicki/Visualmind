@@ -1,4 +1,7 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import api from '../api/axiosConfig';
+import { cartOrigin } from '../utils/catalogMode';
+import { reconcileCart } from '../utils/cartSync';
 
 /**
  * @context CartContext
@@ -37,12 +40,40 @@ export const CartProvider = ({ children }) => {
     // Estado para controlar la visibilidad del componente lateral (Drawer) del carrito
     const [isCartOpen, setIsCartOpen] = useState(false);
 
+    // Aviso tras ajustar el carrito a otra fuente de productos (p. ej. al salir del modo catálogo)
+    const [cartNotice, setCartNotice] = useState(null);
+
+    /**
+     * @effect
+     * @description Si el carrito se armó con el catálogo integrado y ahora responde la tienda real
+     * (o al revés), los IDs no coinciden: se emparejan por título con los productos actuales y se
+     * actualizan precio, fotos e ID. Lo que ya no existe se quita y se avisa (RF-51).
+     */
+    const itemsRef = useRef(cartItems);
+    useEffect(() => {
+        const origin = cartOrigin();
+        if (!itemsRef.current.some(item => item.origin !== origin)) return;
+        let cancelled = false;
+        api.get('/products')
+            .then(({ data }) => {
+                if (cancelled) return;
+                const switched = itemsRef.current.some(item => item.origin && item.origin !== origin);
+                const { items, removed } = reconcileCart(itemsRef.current, data, origin);
+                setCartItems(items);
+                if (removed.length) setCartNotice({ type: 'removed', titles: removed });
+                else if (switched) setCartNotice({ type: 'synced' });
+            })
+            .catch(() => { /* sin conexión: se reintenta en la próxima carga */ });
+        return () => { cancelled = true; };
+    }, []); // Solo al montar: el origen no cambia sin recargar la página
+
     /**
      * @effect
      * @description Persiste automáticamente cualquier cambio en el carrito hacia LocalStorage.
      */
     useEffect(() => {
         localStorage.setItem('cart', JSON.stringify(cartItems));
+        itemsRef.current = cartItems;
     }, [cartItems]);
 
     /**
@@ -66,7 +97,7 @@ export const CartProvider = ({ children }) => {
                 );
             }
             // Si es nueva, la agrega con cantidad inicial de 1
-            return [...prevItems, { ...product, variantUniqueId: variantId, quantity: 1 }];
+            return [...prevItems, { ...product, variantUniqueId: variantId, quantity: 1, origin: cartOrigin() }];
         });
         
         // UX: Abre automáticamente el carrito al agregar un producto
@@ -135,7 +166,9 @@ export const CartProvider = ({ children }) => {
             updateQuantity,
             clearCart,
             getCartTotal,
-            getCartCount
+            getCartCount,
+            cartNotice,
+            dismissCartNotice: () => setCartNotice(null)
         }}>
             {children}
         </CartContext.Provider>

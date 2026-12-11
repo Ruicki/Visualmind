@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import SEO from '../components/SEO';
 import axiosInstance from '../api/axiosConfig';
 import { isProductVisible } from '../utils/productUtils';
+import { categoryKey, useCategories } from '../utils/categories';
 
 /**
  * @component Shop
@@ -18,6 +19,7 @@ import { isProductVisible } from '../utils/productUtils';
  */
 export default function Shop() {
   const { t } = useLanguage();
+  const { labelFor } = useCategories();
   
   // --- Estados de Datos ---
   const [products, setProducts] = useState([]);
@@ -83,17 +85,14 @@ export default function Shop() {
    */
   const fetchCategories = async () => {
     try {
+      // Solo categorías con productos publicados (slugs); sin red no se muestran filtros extra
       const response = await axiosInstance.get('/products/categories');
-      if (response.data && response.data.length > 0) {
-        setCategories(response.data);
-      } else {
-        const defaultCats = ['action', 'figures', 'posters', 'clothing', 'accessories'];
-        setCategories(defaultCats);
-      }
+      const unique = new Map();
+      (response.data || []).forEach(cat => { const key = categoryKey(cat); if (key && !unique.has(key)) unique.set(key, cat); });
+      setCategories([...unique.values()]);
     } catch (err) {
       console.warn("Error fetching categories:", err);
-      const defaultCats = ['action', 'figures', 'posters', 'clothing', 'accessories'];
-      setCategories(defaultCats);
+      setCategories([]);
     }
   };
 
@@ -154,7 +153,7 @@ export default function Shop() {
     if (!isProductVisible(product)) return false;
 
     // 2. Filtro de Categoría
-    if (category !== "all" && product.category !== category) return false;
+    if (category !== "all" && categoryKey(product.category) !== categoryKey(category)) return false;
 
     // 3. Filtro de Precio (rangos definidos arbitrariamente para UX)
     if (priceRange === "low" && product.price > 50) return false;
@@ -194,7 +193,7 @@ export default function Shop() {
   });
 
   return (
-    <div style={{ paddingTop: '120px', paddingBottom: '100px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div style={{ paddingTop: 'calc(var(--navbar-height, 80px) + 2rem)', paddingBottom: '100px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <SEO 
         title={t('shop.title') || 'Shop'} 
         description="Explora nuestra colección exclusiva de productos premium."
@@ -210,14 +209,20 @@ export default function Shop() {
             background: activeCampaignData.banner_url ? `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url(${activeCampaignData.banner_url})` : 'rgba(var(--tint), 0.02)',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            padding: '4rem 2rem',
+            padding: 'clamp(2.5rem, 6vw, 4rem) clamp(1.25rem, 4vw, 2rem)',
             textAlign: 'center',
             border: activeCampaignData.accent_color ? `1px solid ${activeCampaignData.accent_color}` : '1px solid rgba(var(--tint), 0.1)'
           }}>
             <span style={{ color: activeCampaignData.accent_color || 'var(--primary)', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.2em' }}>{t('shop.campaign_special')}</span>
-            <h1 style={{ fontSize: '3.5rem', fontWeight: '900', marginTop: '1rem' }}>{activeCampaignData.name}</h1>
-            <p style={{ color: 'var(--text-secondary)', maxWidth: '600px', margin: '1.5rem auto' }}>{activeCampaignData.description}</p>
+            {/* Sobre la foto del banner el texto va en blanco fijo; sin foto sigue el tema */}
+            <h1 style={{ fontSize: 'clamp(2.2rem, 7vw, 3.5rem)', fontWeight: '900', marginTop: '1rem', color: activeCampaignData.banner_url ? '#ffffff' : undefined }}>{activeCampaignData.name}</h1>
+            <p style={{ color: activeCampaignData.banner_url ? 'rgba(255,255,255,0.8)' : 'var(--text-secondary)', maxWidth: '600px', margin: '1.5rem auto' }}>{activeCampaignData.description}</p>
           </div>
+        )}
+
+        {/* Título de la página (con campaña activa, el banner hace de título) */}
+        {!activeCampaignData && (
+          <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: '900', marginBottom: '1.5rem' }}>{t('shop.title', 'La Colección')}</h1>
         )}
 
         {/* Navegación por Categorías (Barra Horizontal) */}
@@ -260,7 +265,7 @@ export default function Shop() {
                   transition: 'all 0.3s'
                 }}
               >
-                {t(`shop.cat_${String(cat).toLowerCase()}`, cat)}
+                {labelFor(cat)}
               </motion.button>
             ))}
           </div>

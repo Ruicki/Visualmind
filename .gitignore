@@ -134,6 +134,8 @@ scratch/
 
 # Uploads (imágenes subidas por usuarios/admin)
 backend/uploads/
+# Copias de la BD (npm run db:backup): tienen datos de clientes
+backend/backups/
 backend/check_users.js
 backend/create_admin_final.js
 backend/migrate_phase_6.js

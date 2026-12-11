@@ -12,7 +12,8 @@
  * Los productos no llevan ITBMS: total = subtotal + envío.
  */
 
-export const PAYMENT_METHODS = ['yappy', 'transfer', 'cash_on_delivery'];
+// 'whatsapp' = pago y entrega se acuerdan por chat; vence como Yappy/transferencia si no se confirma
+export const PAYMENT_METHODS = ['whatsapp', 'yappy', 'transfer', 'cash_on_delivery'];
 
 /** Límites por pedido: evitan que un solo pedido aparte todo el inventario. */
 export const MAX_UNITS_PER_LINE = 20;

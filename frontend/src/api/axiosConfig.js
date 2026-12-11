@@ -16,11 +16,11 @@ if (import.meta.env.PROD && !import.meta.env.VITE_API_URL && !import.meta.env.VI
  * Instancia personalizada de Axios.
  * @const {AxiosInstance} api
  * @property {string} baseURL - Prioriza la variable de entorno VITE_API_URL sobre el localhost.
- * @property {number} timeout - Tiempo máximo de espera de 5 segundos para evitar cuelgues.
+ * @property {number} timeout - 60 s: un backend gratis dormido tarda ~50 s en despertar (RNF-03).
  */
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '/api' : 'http://localhost:5000/api'),
-    timeout: 10000, // Aumentado a 10s para conexiones lentas
+    timeout: 60000,
 });
 
 /**

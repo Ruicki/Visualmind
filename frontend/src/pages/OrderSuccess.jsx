@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { getPaymentMethod, whatsappLink } from '../config/storeConfig';
+import { formatMoney } from '../utils/pricing';
 import { useAuth } from '../context/AuthContext';
 import { trackPurchase } from '../utils/analytics';
 import { isCatalogMode } from '../utils/catalogMode';
@@ -26,7 +27,7 @@ export default function OrderSuccess() {
   const shortId = orderData ? String(orderData.id).slice(0, 8).toUpperCase() : '';
   const payment = getPaymentMethod(orderData?.paymentMethod);
   const paymentDetails = (payment?.details || []).filter(([, value]) => value);
-  const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
+  const money = formatMoney;
 
   useEffect(() => {
     if (!orderData) return;
@@ -81,15 +82,17 @@ export default function OrderSuccess() {
     );
   }
 
-  // En modo catálogo el pedido solo existe en este navegador: el mensaje lleva todo el detalle
+  // En modo catálogo el pedido solo existe en este navegador, y con "Coordinar por WhatsApp"
+  // el pago se acuerda en el chat: en ambos casos el mensaje lleva todo el detalle
   const catalog = isCatalogMode();
+  const viaWhatsapp = catalog || orderData.paymentMethod === 'whatsapp';
   const ship = orderData.shippingDetails || {};
-  const whatsappMessage = catalog
+  const whatsappMessage = viaWhatsapp
     ? [
         `Hola! Quiero hacer este pedido (#${shortId}):`,
         ...(orderData.items || []).map(i => `• ${i.quantity} x ${i.title}${i.size ? ` (talla ${i.size})` : ''} - ${money(i.price * i.quantity)}`),
         `Total: ${money(orderData.total)}`,
-        `Pago: ${payment?.label || orderData.paymentMethod}`,
+        orderData.paymentMethod !== 'whatsapp' ? `Pago: ${payment?.label || orderData.paymentMethod}` : '',
         `Nombre: ${ship.name || ''}`,
         `Teléfono: ${ship.phone || ''}`,
         `Dirección: ${[ship.address, ship.city].filter(Boolean).join(', ')}`,
@@ -111,6 +114,8 @@ export default function OrderSuccess() {
         <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
           {catalog ? (
             <>Último paso: envíanos tu pedido <span style={{ color: 'var(--text-primary)', fontWeight: 'bold' }}>#{shortId}</span> por WhatsApp para confirmarlo.</>
+          ) : viaWhatsapp ? (
+            <>Tu pedido <span style={{ color: 'var(--text-primary)', fontWeight: 'bold' }}>#{shortId}</span> está registrado. Último paso: envíanoslo por WhatsApp para coordinar el pago y la entrega.</>
           ) : (
             <>Tu pedido <span style={{ color: 'var(--text-primary)', fontWeight: 'bold' }}>#{shortId}</span> está registrado y pendiente de pago.</>
           )}
@@ -119,9 +124,13 @@ export default function OrderSuccess() {
 
       {/* Instrucciones de pago */}
       <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-light)', borderRadius: '16px', padding: '1.5rem', marginBottom: '2.5rem' }}>
-        <h2 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>Cómo completar tu pago: {payment?.label || orderData.paymentMethod}</h2>
+        <h2 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>
+          {orderData.paymentMethod === 'whatsapp' ? 'Confirma tu pedido por WhatsApp' : `Cómo completar tu pago: ${payment?.label || orderData.paymentMethod}`}
+        </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: paymentDetails.length ? '1rem' : 0 }}>
-          {orderData.paymentMethod === 'cash_on_delivery'
+          {orderData.paymentMethod === 'whatsapp'
+            ? `Toca el botón: se abre WhatsApp con el detalle de tu pedido (${money(orderData.total)}). Ahí acordamos el pago y la entrega.`
+            : orderData.paymentMethod === 'cash_on_delivery'
             ? `Ten listo ${money(orderData.total)} en efectivo al recibir tu pedido. Te contactaremos para coordinar la entrega.`
             : `Paga ${money(orderData.total)} e indica el número de pedido #${shortId} en la referencia. Luego envíanos el comprobante por WhatsApp.`}
         </p>
@@ -135,7 +144,7 @@ export default function OrderSuccess() {
             ))}
           </dl>
         )}
-        {orderData.paymentMethod !== 'cash_on_delivery' && paymentDetails.length === 0 && (
+        {!['cash_on_delivery', 'whatsapp'].includes(orderData.paymentMethod) && paymentDetails.length === 0 && (
           <p style={{ fontSize: '0.9rem' }}>Escríbenos por WhatsApp y te enviamos los datos para pagar.</p>
         )}
         <a
@@ -145,7 +154,7 @@ export default function OrderSuccess() {
           className="btn-primary"
           style={{ marginTop: '1.2rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.9rem 1.4rem', borderRadius: '12px', textDecoration: 'none' }}
         >
-          <MessageCircle size={18} /> {catalog ? 'Enviar pedido por WhatsApp' : orderData.paymentMethod === 'cash_on_delivery' ? 'Coordinar entrega por WhatsApp' : 'Enviar comprobante por WhatsApp'}
+          <MessageCircle size={18} /> {viaWhatsapp ? 'Enviar pedido por WhatsApp' : orderData.paymentMethod === 'cash_on_delivery' ? 'Coordinar entrega por WhatsApp' : 'Enviar comprobante por WhatsApp'}
         </a>
       </div>
 

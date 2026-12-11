@@ -238,6 +238,10 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='products' AND column_name='show_on_home') THEN
     ALTER TABLE products ADD COLUMN show_on_home BOOLEAN DEFAULT false;
   END IF;
+  -- RF-05: el producto se ve en la tienda pero no va al feed de Meta / Google (p. ej. diseños de terceros)
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='products' AND column_name='exclude_from_feed') THEN
+    ALTER TABLE products ADD COLUMN exclude_from_feed BOOLEAN NOT NULL DEFAULT false;
+  END IF;
   -- Checkout con pago manual (Yappy / transferencia / contra entrega)
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='payment_method') THEN
     ALTER TABLE orders ADD COLUMN payment_method VARCHAR(50);
@@ -294,3 +298,10 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   email         VARCHAR(255) UNIQUE NOT NULL,
   subscribed_at TIMESTAMP DEFAULT NOW()
 );
+
+-- products.category guarda el slug de la categoría. Datos viejos guardaban el nombre
+-- ("Anime" en vez de "anime"): se normalizan aquí (idempotente, no toca los que ya están bien).
+UPDATE products p SET category = c.slug
+FROM categories c
+WHERE p.category IS DISTINCT FROM c.slug
+  AND LOWER(p.category) = LOWER(c.name);

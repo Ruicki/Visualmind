@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // La demo publicada como página única usa rutas con # (no hay servidor que las resuelva)
 const Router = import.meta.env.VITE_DEMO ? HashRouter : BrowserRouter;
@@ -34,11 +34,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminOrders from './pages/admin/AdminOrders';
 import AdminSettings from './pages/admin/AdminSettings';
-import AdminCampaigns from './pages/admin/AdminCampaigns';
 import AdminEvents from './pages/admin/AdminEvents';
-import AdminCollections from './pages/admin/AdminCollections';
-import AdminCategories from './pages/admin/AdminCategories';
-import AdminFeaturedProducts from './pages/admin/AdminFeaturedProducts';
 
 // Contextos de Estado Global
 import { CartProvider } from './context/CartContext';
@@ -55,6 +51,7 @@ import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import SEO from './components/SEO';
 import ScrollToTopButton from './components/ScrollToTopButton';
+import CatalogModeNotice from './components/CatalogModeNotice';
 import { trackPageView } from './utils/analytics';
 
 /**
@@ -150,6 +147,9 @@ function InnerApp() {
           
           {!esRutaAdmin && <WhatsAppButton />}
 
+          {/* Modo catálogo: etiqueta discreta y aviso cuando vuelve la tienda real */}
+          <CatalogModeNotice />
+
           <ErrorBoundary>
           <Routes>
             {/* Rutas Públicas */}
@@ -179,10 +179,11 @@ function InnerApp() {
               <Route path="orders" element={<AdminOrders />} />
               <Route path="settings" element={<AdminSettings />} />
               <Route path="events" element={<AdminEvents />} />
-              <Route path="campaigns" element={<AdminCampaigns />} />
-              <Route path="collections" element={<AdminCollections />} />
-              <Route path="categories" element={<AdminCategories />} />
-              <Route path="featured-products" element={<AdminFeaturedProducts />} />
+              {/* Rutas antiguas: cada vista vive dentro de su sección del menú */}
+              <Route path="campaigns" element={<Navigate to="/admin/events" replace />} />
+              <Route path="collections" element={<Navigate to="/admin/products?seccion=collections" replace />} />
+              <Route path="categories" element={<Navigate to="/admin/products?seccion=categories" replace />} />
+              <Route path="featured-products" element={<Navigate to="/admin/products?seccion=featured" replace />} />
             </Route>
           </Routes>
           </ErrorBoundary>

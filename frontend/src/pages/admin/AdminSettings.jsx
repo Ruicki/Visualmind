@@ -91,12 +91,12 @@ export default function AdminSettings() {
 
     return (
         <div style={{ maxWidth: '800px' }}>
-            <h2 style={{ fontSize: '1.8rem', fontWeight: '800', marginBottom: '2rem' }}>{t('admin.settings_title') || 'Ajustes del Sistema'}</h2>
+            <h2 className="admin-page-title" style={{ marginBottom: '2rem' }}>{t('admin.settings_title', 'Ajustes')}</h2>
 
             <div style={{ background: 'var(--bg-secondary)', padding: '2rem', borderRadius: '24px', border: '1px solid var(--border-light)', marginBottom: '3rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
-                    <div style={{ width: '50px', height: '50px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Shield size={24} color="#3b82f6" />
+                    <div style={{ width: '50px', height: '50px', background: 'rgba(var(--primary-rgb), 0.12)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Shield size={24} color="var(--primary)" />
                     </div>
                     <div>
                         <h3 style={{ fontSize: '1.2rem', marginBottom: '0.2rem' }}>{t('admin.admin_mgmt') || 'Gestión de Administradores'}</h3>
@@ -200,7 +200,7 @@ export default function AdminSettings() {
                     <div>
                         <div style={{ fontWeight: 'bold' }}>{user?.email}</div>
                         <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                            {t('admin.role_label') || 'Rol'}: <span style={{ color: '#3b82f6', fontWeight: 'bold', textTransform: 'capitalize' }}>{user?.role}</span>
+                            {t('admin.role_label') || 'Rol'}: <span style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{user?.role === 'admin' ? t('admin.role_admin', 'Administrador') : user?.role}</span>
                         </div>
                     </div>
                 </div>
