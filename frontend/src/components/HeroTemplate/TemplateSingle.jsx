@@ -103,7 +103,7 @@ export default function TemplateSingle({ campaign, timeLeft, isActive }) {
                     animate={{ opacity: isActive ? 1 : 0, y: isActive ? 0 : 30 }}
                     transition={{ duration: 0.6, delay: 0.1 }}
                     style={{
-                        fontSize: 'clamp(3rem, 8vw, 6rem)',
+                        fontSize: 'clamp(2.2rem, 9vw, 6rem)',
                         fontWeight: '950',
                         textTransform: 'uppercase',
                         letterSpacing: '-0.02em',

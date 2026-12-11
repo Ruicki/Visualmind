@@ -189,13 +189,13 @@ export default function NewArrivals() {
     // ── Render: Contenido ───────────────────────────────────────────────────
 
     return (
-        <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: '120px', color: 'var(--text-primary)' }}>
+        <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: 'var(--page-top)', color: 'var(--text-primary)' }}>
             <SEO
                 title="Novedades"
                 description="Descubre las últimas campañas y temporadas de Visualmind con sus productos exclusivos."
             />
 
-            <main className="container" style={{ maxWidth: '1400px', paddingBottom: '6rem' }}>
+            <main className="container" style={{ paddingBottom: '6rem' }}>
 
                 {/* ── Encabezado de página ─────────────────────────────── */}
                 <motion.section

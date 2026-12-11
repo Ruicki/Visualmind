@@ -13,7 +13,7 @@ import SEO from '../components/SEO';
 import axiosInstance from '../api/axiosConfig';
 import { ChevronRight, ChevronLeft, ArrowRight, Clock, Zap } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { isProductVisible } from '../utils/productUtils';
+import { isProductVisible, pickHomeCatalog } from '../utils/productUtils';
 import { getProductImage, assetUrl } from '../utils/imageUtils';
 
 /**
@@ -107,11 +107,12 @@ export default function Home() {
   // Segmentación de productos para las distintas secciones de la home
   const availableProducts = products.filter(isProductVisible);
 
-  // Productos marcados para aparecer en "Explora el Catálogo" (show_on_home) con fallback
-  const homeCatalogProducts = React.useMemo(() => {
-    const marked = availableProducts.filter(p => p.show_on_home).slice(0, 8);
-    return marked.length > 0 ? marked : availableProducts.slice(0, 8);
-  }, [availableProducts]);
+  // "Explora el Catálogo": primero los marcados para la home (show_on_home) y, si
+  // son menos de 8, se completa con el resto (antes, con 1 marcado se veía 1 solo).
+  const homeCatalogProducts = React.useMemo(
+    () => pickHomeCatalog(availableProducts, 8),
+    [availableProducts]
+  );
 
   // Carousel: Productos destacados desde el endpoint, con fallback a priority > 5
   const carouselProducts = featuredProducts.length > 0
@@ -176,7 +177,7 @@ export default function Home() {
       <Hero events={activeEvents} />
 
       {/* Sección: Carousel de Productos Destacados */}
-      <section className="container" style={{ paddingTop: '40px', paddingBottom: '6rem' }}>
+      <section className="container" style={{ paddingTop: 'clamp(3rem, 7vw, 5.5rem)', paddingBottom: 'clamp(3rem, 7vw, 5.5rem)' }}>
         <div className="carousel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '3rem' }}>
           <div>
             <span style={{ color: 'var(--primary-text)', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.2em', fontSize: '0.85rem' }}>
@@ -210,23 +211,31 @@ export default function Home() {
               style={{
                 position: 'absolute', inset: 0,
                 opacity: index === currentSlide ? 1 : 0,
+                // Las diapositivas están apiladas: solo la visible recibe clics
+                // (antes la última, invisible, se llevaba el clic de "Explorar Producto").
+                pointerEvents: index === currentSlide ? 'auto' : 'none',
                 transition: 'all 1s cubic-bezier(0.16, 1, 0.3, 1)',
                 transform: `scale(${index === currentSlide ? 1 : 1.1})`,
                 padding: 'clamp(1.5rem, 4vw, 4rem)',
                 display: 'flex', alignItems: 'flex-end',
-                // Texto sobre foto: sombra oscura fija y texto claro en ambos temas
-                background: 'linear-gradient(45deg, rgba(0,0,0,0.78) 15%, rgba(0,0,0,0.15) 70%, transparent 100%)',
                 color: '#ffffff'
               }}
+              aria-hidden={index !== currentSlide}
             >
               <img
                 src={product.image || product.image_url}
                 alt={product.title}
                 loading="lazy"
                 onError={(e) => { e.target.src = FALLBACK_IMG; }}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: -1, transition: 'opacity 0.4s ease' }}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transition: 'opacity 0.4s ease' }}
               />
-              <div style={{ maxWidth: '550px' }}>
+              {/* Capa oscura ENTRE la foto y el texto: garantiza que el texto se lea en
+                  cualquier foto (antes era el fondo del contenedor y la foto la tapaba). */}
+              <div aria-hidden="true" style={{
+                position: 'absolute', inset: 0, pointerEvents: 'none',
+                background: 'linear-gradient(90deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.05) 80%), linear-gradient(0deg, rgba(0,0,0,0.65) 0%, transparent 60%)'
+              }} />
+              <div style={{ maxWidth: '550px', position: 'relative', zIndex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', color: 'var(--primary)', fontWeight: '700', marginBottom: '1rem', fontSize: '0.9rem' }}>
                   <Zap size={18} fill="var(--primary)" /> {t('home_extended.exclusive_release')}
                 </div>
@@ -257,7 +266,8 @@ export default function Home() {
                 style={{
                   width: i === currentSlide ? '32px' : '10px', height: '10px',
                   borderRadius: '10px',
-                  background: i === currentSlide ? 'var(--primary)' : 'rgba(var(--tint), 0.3)',
+                  // Van sobre la foto (oscurecida): blanco translúcido para verse en ambos temas
+                  background: i === currentSlide ? 'var(--primary)' : 'rgba(255, 255, 255, 0.45)',
                   cursor: 'pointer', transition: 'all 0.3s'
                 }}
               />
@@ -268,7 +278,7 @@ export default function Home() {
       </section>
 
       {/* Sección: Drops Estacionales */}
-      <section style={{ background: 'var(--bg-secondary)', padding: 'clamp(4rem, 8vw, 10rem) 0' }}>
+      <section style={{ background: 'var(--bg-secondary)', padding: 'clamp(3rem, 7vw, 5.5rem) 0' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.8rem', background: 'rgba(var(--primary-rgb), 0.1)', padding: '0.6rem 1.2rem', borderRadius: '100px', color: 'var(--primary-text)', fontWeight: '700', fontSize: '0.85rem', marginBottom: '1.2rem' }}>
@@ -281,7 +291,7 @@ export default function Home() {
               {t('home_extended.seasonal_desc')}
             </p>
           </div>
-          <div className="products-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '2rem' }}>
+          <div className="products-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 300px))', justifyContent: 'center', gap: '2rem' }}>
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="skeleton" style={{ height: '340px', borderRadius: '16px' }} />
@@ -301,7 +311,7 @@ export default function Home() {
 
       {/* Sección: Lookbook / Editorial (Colección Destacada) */}
       {featuredCollection && (
-      <section style={{ padding: '6rem 0', background: 'var(--bg-primary)' }}>
+      <section style={{ padding: 'clamp(3rem, 7vw, 5.5rem) 0', background: 'var(--bg-primary)' }}>
         <div className="container">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem', alignItems: 'center' }}>
             <div style={{ position: 'relative', borderRadius: '24px', overflow: 'hidden', height: 'clamp(420px, 70vw, 600px)' }}>
@@ -336,10 +346,10 @@ export default function Home() {
       )}
 
       {/* Sección: Preview del Catálogo Completo */}
-      <section className="container" style={{ paddingTop: '6rem', paddingBottom: '6rem' }}>
+      <section className="container" style={{ paddingTop: 'clamp(3rem, 7vw, 5.5rem)', paddingBottom: 'clamp(3rem, 7vw, 5.5rem)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '900' }}>{t('home_extended.catalog_title')}</h2>
-          <Link to="/shop" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-text)', fontWeight: '700', textDecoration: 'none' }}>
+          <h2 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.5rem)', fontWeight: '900' }}>{t('home_extended.catalog_title')}</h2>
+          <Link to="/shop" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-text)', fontWeight: '700', textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>
             {t('home_extended.view_all')} <ArrowRight size={20} />
           </Link>
         </div>
@@ -364,9 +374,9 @@ export default function Home() {
       </section>
 
       {/* Sección: Newsletter */}
-      <section style={{ padding: '100px 0', borderTop: '1px solid var(--border-light)' }}>
+      <section style={{ padding: 'clamp(3rem, 7vw, 5.5rem) 0', borderTop: '1px solid var(--border-light)' }}>
         <div className="container" style={{ maxWidth: '800px', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '3rem', fontWeight: '900', marginBottom: '1rem' }}>{t('home_extended.newsletter_title')}</h2>
+          <h2 style={{ fontSize: 'clamp(2rem, 6vw, 3rem)', fontWeight: '900', marginBottom: '1rem' }}>{t('home_extended.newsletter_title')}</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '2.5rem', fontSize: '1.1rem' }}>
             {t('home_extended.newsletter_desc')}
           </p>

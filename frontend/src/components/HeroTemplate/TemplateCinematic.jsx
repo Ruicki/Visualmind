@@ -114,7 +114,7 @@ export default function TemplateCinematic({ campaign, timeLeft, isActive }) {
                     animate={{ opacity: isActive ? 1 : 0, scale: isActive ? 1 : 0.92 }}
                     transition={{ duration: 0.7, delay: 0.1 }}
                     style={{
-                        fontSize: 'clamp(4rem, 10vw, 8rem)',
+                        fontSize: 'clamp(2.4rem, 11vw, 8rem)',
                         fontWeight: '950',
                         textTransform: 'uppercase',
                         letterSpacing: '-0.03em',

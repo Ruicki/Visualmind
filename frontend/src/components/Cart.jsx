@@ -3,10 +3,10 @@
  * Gestiona la visualización de productos seleccionados, cálculo de totales
  * y la transición hacia el proceso de pago.
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, Trash2, Minus, Plus, ArrowRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { getProductImage, assetUrl } from '../utils/imageUtils';
 import { computeTotals, usePricingConfig } from '../utils/pricing';
@@ -19,6 +19,12 @@ export default function Cart() {
     const { t } = useLanguage(); // Función de traducción
     const totals = computeTotals(getCartTotal(), usePricingConfig());
     const navigate = useNavigate(); // Hook para redirección
+    const { pathname } = useLocation();
+
+    // Al cambiar de página la bolsa se cierra (antes quedaba abierta tapando la nueva página).
+    useEffect(() => {
+        setIsCartOpen(false);
+    }, [pathname, setIsCartOpen]);
 
     /**
      * Cierra el carrito y redirige al usuario a la página de pago.

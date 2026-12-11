@@ -8,6 +8,10 @@
    Variables de Diseño
    ===================== */
 :root {
+  /* Texto de estado legible sobre el fondo del tema */
+  --success-text: #4ade80;
+  --danger-text: #f87171;
+  --warning-text: #fbbf24;
   /* Colores — Tema oscuro (también se usa siempre en el panel de admin) */
   --bg-primary: #0b0c10;
   --bg-secondary: #14161d;
@@ -49,10 +53,16 @@
 
   /* Navbar */
   --navbar-height: 80px;
+  /* Espacio entre el menú (sticky, ya ocupa su lugar) y el contenido de cada página */
+  --page-top: clamp(1.5rem, 4vw, 3rem);
 }
 
 /* Tema oscuro explícito (el panel de admin lo fuerza con data-theme="dark") */
 [data-theme="dark"] {
+  /* Texto de estado legible sobre el fondo del tema */
+  --success-text: #4ade80;
+  --danger-text: #f87171;
+  --warning-text: #fbbf24;
   /* Colores — Tema oscuro (también se usa siempre en el panel de admin) */
   --bg-primary: #0b0c10;
   --bg-secondary: #14161d;
@@ -84,6 +94,10 @@
 
 /* Tema claro (por defecto en la tienda) */
 [data-theme="light"] {
+  /* Texto de estado legible sobre el fondo del tema */
+  --success-text: #15803d;
+  --danger-text: #b91c1c;
+  --warning-text: #b45309;
   --bg-primary: #ffffff;
   --bg-secondary: #f7f6f2;
   --bg-card: rgba(247, 246, 242, 0.85);
@@ -173,9 +187,24 @@ img {
   border: 1px solid var(--glass-border);
 }
 
+/* Las columnas del pago pueden achicarse al ancho de la pantalla (por defecto una
+   columna de grid no baja de su contenido y el formulario se salía por la derecha) */
+.checkout-grid > * {
+  min-width: 0;
+}
+
+/* Listas con scroll horizontal sin barra visible (categorías de la tienda) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Degradado de texto */
 .text-gradient {
-  background: linear-gradient(to right, #38bdf8, #818cf8);
+  /* Colores de marca (antes celeste/violeta, ajenos a la identidad amarilla) */
+  background: linear-gradient(90deg, var(--primary-text), var(--primary));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -1025,6 +1054,23 @@ img {
   .whatsapp-float .tooltip {
     display: none;
   }
+  /* Filtros de la tienda: buscador a lo ancho y filtros de a dos (antes, uno por fila) */
+  .shop-toolbar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem !important;
+    padding: 0.9rem !important;
+  }
+  .shop-toolbar > * {
+    min-width: 0 !important;
+  }
+  .shop-toolbar > :first-child {
+    grid-column: 1 / -1;
+  }
+  /* En celular solo queda WhatsApp: dos botones flotantes tapaban los productos */
+  .scroll-top-float {
+    display: none;
+  }
 }
 
 /* =====================
@@ -1343,10 +1389,13 @@ img {
   }
 
   .products-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
   }
 
-  .product-card-image {
-    height: 280px;
+  .product-card-image,
+  .layout-portrait .product-card-image,
+  .layout-hero .product-card-image {
+    height: 190px !important;
   }
 }

@@ -110,7 +110,7 @@ export default function ProductDetails() {
 
   // Manejo de estados de carga
   if (loading) return <div className="container flex-center" style={{ minHeight: '60vh' }}><Loader className="spin" /></div>;
-  if (!product) return <div className="container" style={{ paddingTop: '150px' }}>{t('product.not_found') || 'Producto no encontrado'}</div>;
+  if (!product) return <div className="container" style={{ paddingTop: 'var(--page-top)' }}>{t('product.not_found') || 'Producto no encontrado'}</div>;
 
   /**
    * Productos relacionados filtrados por categoría y visibilidad.
@@ -143,6 +143,7 @@ export default function ProductDetails() {
   };
 
   const { inStock, quantity: stockQuantity } = getStockStatus();
+  const lowStock = inStock && stockQuantity < 5;
 
   // Deducción de tallas disponibles basadas en variantes
   const availableSizes = product.variants && product.variants.length > 0
@@ -150,7 +151,7 @@ export default function ProductDetails() {
     : (product.sizes || ['S', 'M', 'L', 'XL']);
 
   return (
-    <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: '100px' }}>
+    <div style={{ background: 'var(--bg-primary)', minHeight: '100vh', paddingTop: 'var(--page-top)' }}>
       <SEO 
         title={product.title}
         description={product.description || `Buy ${product.title} at Visualmind Premium Store.`}
@@ -214,11 +215,12 @@ export default function ProductDetails() {
               borderRadius: '50px', 
               fontSize: '0.85rem', 
               fontWeight: '700',
-              background: inStock ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-              color: inStock ? '#22c55e' : '#ef4444',
-              border: `1px solid ${inStock ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`
+              // Verde = hay stock; ámbar = quedan pocas (aviso); rojo = agotado
+              background: !inStock ? 'rgba(239, 68, 68, 0.1)' : lowStock ? 'rgba(245, 158, 11, 0.12)' : 'rgba(34, 197, 94, 0.1)',
+              color: !inStock ? 'var(--danger-text)' : lowStock ? 'var(--warning-text)' : 'var(--success-text)',
+              border: `1px solid ${!inStock ? 'rgba(239, 68, 68, 0.2)' : lowStock ? 'rgba(245, 158, 11, 0.3)' : 'rgba(34, 197, 94, 0.2)'}`
             }}>
-              {inStock ? (stockQuantity < 5 ? `¡SOLO ${stockQuantity} DISPONIBLES!` : 'EN STOCK') : 'AGOTADO'}
+              {inStock ? (lowStock ? `¡SOLO ${stockQuantity} DISPONIBLES!` : 'EN STOCK') : 'AGOTADO'}
             </div>
           </div>
 

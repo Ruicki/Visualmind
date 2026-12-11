@@ -193,7 +193,7 @@ export default function Shop() {
   });
 
   return (
-    <div style={{ paddingTop: 'calc(var(--navbar-height, 80px) + 2rem)', paddingBottom: '100px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div style={{ paddingTop: 'var(--page-top)', paddingBottom: '100px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <SEO 
         title={t('shop.title') || 'Shop'} 
         description="Explora nuestra colección exclusiva de productos premium."
@@ -273,7 +273,7 @@ export default function Shop() {
 
         {/* Toolbar de Filtros: Búsqueda y Dropdowns */}
         <div style={{ marginBottom: '3rem' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', background: 'rgba(var(--tint), 0.02)', padding: '1.2rem', borderRadius: '24px', border: '1px solid rgba(var(--tint), 0.05)', backdropFilter: 'blur(10px)' }}>
+          <div className="shop-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', background: 'rgba(var(--tint), 0.02)', padding: '1.2rem', borderRadius: '24px', border: '1px solid rgba(var(--tint), 0.05)', backdropFilter: 'blur(10px)' }}>
 
             {/* Input de Búsqueda */}
             <div style={{ flex: 1, minWidth: '250px', position: 'relative' }}>

@@ -16,6 +16,10 @@ const TEMPLATE_MAP = {
     split: TemplateSplit,
     collage3: TemplateCollage3,
     collage4: TemplateCollage4,
+    // El admin guarda 'collage-3' / 'collage-4': sin estos alias esas campañas
+    // salían con el banner en blanco.
+    'collage-3': TemplateCollage3,
+    'collage-4': TemplateCollage4,
     magazine: TemplateMagazine,
     ticker: TemplateTicker,
 };

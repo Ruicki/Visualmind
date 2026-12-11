@@ -11,7 +11,7 @@ export default function About() {
     const { t } = useLanguage();
 
     return (
-        <div className="container" style={{ paddingTop: '120px', paddingBottom: '4rem' }}>
+        <div className="container" style={{ paddingTop: 'var(--page-top)', paddingBottom: '4rem' }}>
             {/* Header */}
             <header style={{ marginBottom: '6rem', textAlign: 'center' }}>
                 <h1 style={{ fontSize: '4rem', marginBottom: '1.5rem' }}>{t('about.title')}</h1>
@@ -19,14 +19,14 @@ export default function About() {
             </header>
 
             {/* Vision Section */}
-            <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '4rem', alignItems: 'center', marginBottom: '8rem' }}>
+            <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(350px, 100%), 1fr))', gap: 'clamp(2rem, 5vw, 4rem)', alignItems: 'center', marginBottom: 'clamp(4rem, 8vw, 8rem)' }}>
                 <div>
                     <h2 style={{ fontSize: '2.5rem', marginBottom: '2rem' }}>{t('about.vision_title')}</h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '1.2rem', lineHeight: '1.8' }}>
                         {t('about.vision_text')}
                     </p>
                 </div>
-                <div style={{ height: '500px', background: 'var(--bg-secondary)', borderRadius: '32px', overflow: 'hidden' }}>
+                <div style={{ aspectRatio: '1200 / 630', width: '100%', background: 'var(--bg-secondary)', borderRadius: '32px', overflow: 'hidden' }}>
                     <img
                         src={assetUrl('og-image.jpg')}
                         alt="Design Process"
